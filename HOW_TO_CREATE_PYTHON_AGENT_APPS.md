@@ -230,6 +230,22 @@ O `ISClient` manda `X-IS-Plugin-Id` e `X-IS-Plugin-Internal-Token` para `IS_HOST
 endpoints são os mesmos de um app JVM: catálogo, workflows, LLM, diretório. Ver
 [AGENT_APPS_WORKFLOWS_COMMUNICATION.md](AGENT_APPS_WORKFLOWS_COMMUNICATION.md).
 
+### App num host de apps (Kubernetes)
+
+O administrador pode pôr o app num cluster Kubernetes pareado com o IS (`setapphost`, back#1419).
+O código do app não muda, mas há três diferenças:
+
+- **Dependências só por wheel.** A imagem é montada sem rodar nada no cluster: o pip resolve o
+  `requirements.txt` para o Python da base (3.11, Linux x86_64) com `--only-binary=:all:`. Um
+  pacote que só existe como código-fonte precisa ir no pacote como wheel em `app/wheels/`.
+- **Sem credencial de banco.** O app não recebe `SPRING_DATASOURCE_*` nem `ORACLE_*`. Dados vêm
+  dos endpoints internos, pelo `ISClient`; o `IS_HOST_BASE_URL` aponta para o relay do runner, e
+  o código continua o mesmo.
+- **Disco somente leitura**, exceto `/tmp`. O app roda como usuário 10001 e não grava ao lado do
+  código.
+
+Usuário, URL, identidade (`X-IS-Identity`), SSE e WebSocket funcionam igual.
+
 ---
 
 ## 7. Streaming, SSE e WebSocket
