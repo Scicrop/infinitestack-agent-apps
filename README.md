@@ -221,6 +221,8 @@ Arquivo raiz que o IS lê para identificar e validar o plugin. Deve existir tant
 | `web.local_assets_only` | sim | **Sempre `true`**. Proíbe CDNs externos; todos os assets devem estar em `classpath:/static/`. |
 | `accepts_service_tokens` | não | Padrão `false`. `true` deixa sistemas externos chamarem a API do app com um token de serviço do IS (`isk_`). Ver [Chamadas de sistema](#chamadas-de-sistema-tokens-de-serviço). |
 | `gold_tables` | não | Tabelas **gold** que o app cria e que devem ser catalogadas na fonte `agente-is` do app. Ver [Tabelas gold do app](#tabelas-gold-do-app-catálogo). |
+| `skillslab_packages` | não | Pastas em `scripts/` do projeto com o pacote do Skills Lab que o app traz (`["car-ingest"]`). Com a liberação do `appworkflows`, deixa o app ver e mudar os agendamentos do workflow que roda só esses scripts. Ver [AGENT_APPS_WORKFLOWS_COMMUNICATION.md](AGENT_APPS_WORKFLOWS_COMMUNICATION.md#11-agendamentos-e-configurações-do-próprio-workflow). |
+| `workflow_settings` | não | Chaves da entrada do primeiro bloco executável desse workflow que o app pode ler e gravar (chegam ao `--context` do script). Exige `skillslab_packages`. |
 
 ### Chamadas de sistema (tokens de serviço)
 
