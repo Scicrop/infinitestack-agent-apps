@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recomendador de Manejo</title>
+    <!-- Support kit served by the IS (back#1157): floating "Suporte" button and console capture. -->
+    <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -285,24 +287,6 @@
             display: none;
         }
 
-        /* ── BACK LINK ──────────────────────────────────────── */
-        .btn-back {
-            background: none;
-            border: none;
-            color: var(--muted);
-            font-size: 12px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 8px;
-            border-radius: var(--radius);
-            text-decoration: none;
-            transition: color 0.15s, background 0.15s;
-            white-space: nowrap;
-        }
-        .btn-back:hover { color: var(--text); background: var(--surface2); }
-
         /* ── TREINAR BUTTON ─────────────────────────────────── */
         .btn-treinar {
             background: transparent;
@@ -454,12 +438,6 @@
 <body>
 
 <header>
-    <a class="btn-back" href="/agents/apps" target="_parent" title="Voltar ao IS">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        Apps
-    </a>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
     </svg>

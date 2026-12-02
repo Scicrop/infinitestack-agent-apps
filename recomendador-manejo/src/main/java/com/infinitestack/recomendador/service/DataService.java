@@ -1,6 +1,7 @@
 package com.infinitestack.recomendador.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.infinitestack.recomendador.config.DestinationDbProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
@@ -19,15 +20,23 @@ public class DataService {
 
     private static final Logger log = LoggerFactory.getLogger(DataService.class);
 
-    private static final String DEFAULT_QUERY = """
-        SELECT "QT_TCH_REAL", "GDD_CICLO", "DIAS_CICLO", "PLUVIOMETRIA_CICLO",
-               "PLUVIOMETRIA_PREV_1M", "DE_VARIED", "CD_ESTAGIO", "MES_COLHEITA",
-               "MES_PLANTIO", "QT_POTASSIO_M3", "DS_TERRA", "CD_FORNEC",
-               "QT_AREA_PROD", "CD_AMBIENTE_PROD"
-        FROM gold.sugarcane_productivity
-        WHERE "QT_TCH_REAL" IS NOT NULL
-          AND "QT_TCH_REAL" > 0
-        """;
+    static final String GOLD_TABLE = "sugarcane_productivity";
+
+    /**
+     * Default training query. Portable between Postgres and Oracle: the columns are quoted upper
+     * case on both, only the physical table name changes (gold.x / <USER>.GOLD_X).
+     */
+    static String defaultQuery(String goldTable) {
+        return """
+            SELECT "QT_TCH_REAL", "GDD_CICLO", "DIAS_CICLO", "PLUVIOMETRIA_CICLO",
+                   "PLUVIOMETRIA_PREV_1M", "DE_VARIED", "CD_ESTAGIO", "MES_COLHEITA",
+                   "MES_PLANTIO", "QT_POTASSIO_M3", "DS_TERRA", "CD_FORNEC",
+                   "QT_AREA_PROD", "CD_AMBIENTE_PROD"
+            FROM %s
+            WHERE "QT_TCH_REAL" IS NOT NULL
+              AND "QT_TCH_REAL" > 0
+            """.formatted(goldTable);
+    }
 
     @Value("${infinitestack.plugin.id:recomendador-manejo}")
     private String pluginId;
@@ -35,7 +44,8 @@ public class DataService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
 
-    private String currentQuery = DEFAULT_QUERY;
+    private final String defaultQuery;
+    private String currentQuery;
     private List<Map<String, Object>> rawData = new ArrayList<>();
     private List<String> distinctVarieties = new ArrayList<>();
     private List<Integer> distinctEstagios = new ArrayList<>();
@@ -55,9 +65,11 @@ public class DataService {
     private final Map<String, Integer> varietyEncoding = new LinkedHashMap<>();
     private final Map<String, Integer> dsTerraEncoding = new HashMap<>();
 
-    public DataService(JdbcTemplate jdbc, ObjectMapper objectMapper) {
+    public DataService(JdbcTemplate jdbc, ObjectMapper objectMapper, DestinationDbProperties db) {
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
+        this.defaultQuery = defaultQuery(db.goldTable(GOLD_TABLE));
+        this.currentQuery = defaultQuery;
     }
 
     @PostConstruct
@@ -68,14 +80,14 @@ public class DataService {
 
     private String loadPersistedQuery() {
         File cfg = configFile();
-        if (!cfg.exists()) return DEFAULT_QUERY;
+        if (!cfg.exists()) return defaultQuery;
         try {
             JsonNode node = objectMapper.readTree(cfg);
             String sql = node.path("sql").asText("").trim();
-            return sql.isEmpty() ? DEFAULT_QUERY : sql;
+            return sql.isEmpty() ? defaultQuery : sql;
         } catch (IOException e) {
             log.warn("[DataService] Falha ao ler config.json, usando query padrão: {}", e.getMessage());
-            return DEFAULT_QUERY;
+            return defaultQuery;
         }
     }
 

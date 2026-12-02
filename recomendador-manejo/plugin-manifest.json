@@ -1,11 +1,11 @@
 {
   "plugin_id": "recomendador-manejo",
   "name": "Recomendador de Manejo",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Modelos preditivos Random Forest e XGBoost para produtividade de cana (QT_TCH_REAL) com simulação de cenários climáticos e variações de manejo.",
   "entrypoint": "com.infinitestack.recomendador.Application",
   "base_path": "/api/plugins/recomendador-manejo",
-  "supported_destination_databases": ["postgres"],
+  "supported_destination_databases": ["postgres", "oracle"],
   "requires_host_authentication": true,
   "requires_host_authorization": true,
   "requires_host_datasource": true,
