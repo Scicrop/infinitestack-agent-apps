@@ -21,6 +21,7 @@ e como parar uma rodada no meio.
 8. [Erros e o que cada um quer dizer](#8-erros-e-o-que-cada-um-quer-dizer)
 9. [Armadilhas](#9-armadilhas)
 10. [Testar na mão](#10-testar-na-mão)
+11. [Agendamentos e configurações do próprio workflow](#11-agendamentos-e-configurações-do-próprio-workflow)
 
 ---
 
@@ -425,3 +426,81 @@ A rodada também aparece em `iscli -c "lsruns -p <projectId>"` e o log em
 
 Ver também, no `infinitestack-infra`: `HOW_WORKFLOWS_WORK.md` (o motor de workflow e o `--context`),
 `HOW_SKILLS_LAB_WORKS.md` (rodadas, `lsruns`, `stoprun`) e `AGENT_APP_DEFINITIONS.md`.
+
+---
+
+## 11. Agendamentos e configurações do próprio workflow
+
+(infinitestack-back#1456) Um app que traz o seu pacote do Skills Lab pode, pela mesma porta, ver e
+mudar os **agendamentos** e as **configurações de entrada** do workflow que roda esse pacote, por
+exemplo uma tela de configurações que mostra "carga diária às 02:00 UTC" e deixa o usuário trocar o
+horário ou a lista de estados. Nada além disso: agendamentos de outros workflows, de agentes
+(`agent_cronjobs.json`) ou de jobs do catálogo ficam fora do alcance.
+
+### Duas travas, as duas obrigatórias
+
+1. **Liberação do operador:** o par `projectId` + `workflow` está no `<plugin_id>-workflows.json`
+   (seção 4, `appworkflows -add`). É a mesma liberação que permite iniciar rodadas.
+2. **O workflow é do pacote do app:** o manifesto declara os pacotes em `skillslab_packages`, e
+   **todo** bloco executável do workflow (Script, Database, Package) é um bloco Script cujo arquivo
+   está em `projects/{projectId}/scripts/<pacote>/`. Um bloco Database ou Package, ou um script de
+   outra pasta, recusa a chamada com `403` listando os blocos fora do pacote.
+
+```json
+"skillslab_packages": ["car-ingest"],
+"workflow_settings": ["CAR_STATES", "CAR_MAX_STATES_PER_RUN"]
+```
+
+`skillslab_packages` são nomes de pasta em `scripts/` (sem `/` nem `..`). `workflow_settings` são as
+chaves da entrada do workflow que o app pode ler e gravar (letras, dígitos e `_`, começando por
+letra) e exigem `skillslab_packages`. A instalação do `.ispz` recusa os dois campos fora dessas
+regras. O `appworkflows -app <plugin_id>` mostra, para cada liberação, a coluna `SCHEDULES` (`yes`
+quando as duas travas passam) e o motivo quando não passam.
+
+### Rotas
+
+Base e cabeçalhos da seção 7. `{w}` é o slug do workflow.
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| `GET` | `/projects/{p}/workflows/{w}/schedules` | - | `200 {"projectId", "workflow", "owned": true, "packages": [...], "schedules": [S...]}` |
+| `POST` | `/projects/{p}/workflows/{w}/schedules` | `{"cron": "0 2 * * *", "onBehalfOf": "<userId>"}` | `201 {"schedule": S, "warnings": [...]}` |
+| `PUT` | `/projects/{p}/workflows/{w}/schedules/{scheduleId}` | `{"cron": "...", "onBehalfOf": "<userId>"}` | `200 {"schedule": S, "warnings": [...]}` |
+| `DELETE` | `/projects/{p}/workflows/{w}/schedules/{scheduleId}` | `?onBehalfOf=<userId>` opcional | `204` |
+| `GET` | `/projects/{p}/workflows/{w}/settings` | - | `200 {"declared": [...], "settings": {"CAR_STATES": "AC,SP", "CAR_MAX_STATES_PER_RUN": null}}` |
+| `PUT` | `/projects/{p}/workflows/{w}/settings` | `{"settings": {"CAR_STATES": "SP", "CAR_MAX_STATES_PER_RUN": null}, "onBehalfOf": "<userId>"}` | `200`, o mesmo corpo do `GET` |
+
+`S` = `{"scheduleId", "cron", "nextRuns": ["2026-12-03T02:00:00Z", ...3], "createdBy", "onBehalfOf"}`.
+
+- **Cron em UTC**, cinco campos (`0 2 * * *`); apelidos como `@daily` são recusados. Vale na hora,
+  sem reiniciar nada: é o mesmo agendamento da tela Schedules e do `scworkflow`, gravado em
+  `crontab/cronjobs.json` com `createdBy: "app:<plugin_id>"` e `onBehalfOf`. A lista mostra também
+  agendamentos do mesmo workflow criados pela tela (com `createdBy` nulo), e o app pode mudá-los.
+- **ScheduleWindows.json** (`schedcal`): em modo `refuse`, um horário que colide com outra carga pesada
+  é recusado com `409`; em modo `warn`, entra e o aviso vem em `warnings`.
+- **Settings** são chaves do `input` do **primeiro bloco executável**, o mesmo mapa do
+  `addinvarworkflow`. Valor é string; `null` remove a chave. Chaves fora de `workflow_settings`
+  não aparecem no `GET` e são recusadas no `PUT`. A mudança vale para as próximas rodadas,
+  agendadas ou não; o `params` de uma rodada (seção 6) ainda ganha da configuração naquela rodada.
+- **No script Python**, a configuração chega dentro do `--context`, um JSON de um argumento:
+  `--context '{"CAR_STATES": "SP", ...}'`. Leia de lá, não do `.env`.
+- `onBehalfOf` é o usuário do IS em nome de quem o app muda; quando vem, passa pela mesma regra de
+  acesso ao agente que o início de rodada, e fica no log e no agendamento.
+
+### Erros
+
+O corpo de erro desta porta é `{"error": "<motivo>", "status": <código>}`.
+
+| Status | Causa |
+|---|---|
+| `403` | sem liberação; manifesto sem `skillslab_packages`; workflow com bloco fora dos pacotes (a mensagem lista os blocos); `onBehalfOf` sem acesso |
+| `404` | workflow inexistente; `scheduleId` que não existe ou é de **outro** workflow (o app não sabe que ele existe) |
+| `400` | cron inválido; chave fora de `workflow_settings`; valor que não é string; valor com `._` |
+| `409` | recusado pelo `ScheduleWindows.json` |
+
+### Desinstalação
+
+Os agendamentos são do workflow, que fica no projeto quando o app sai. Antes do `uninstallplugin`,
+desagende o workflow (pelo app ou pela tela Schedules); a liberação é revogada com
+`appworkflows -app <plugin_id> -rm -all -confirm`.
+

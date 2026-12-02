@@ -93,7 +93,8 @@ flowchart LR
   `CREATE TABLE IF NOT EXISTS` qualificados. Não há ferramenta de migração (Flyway/Liquibase):
   evolução de schema é DDL idempotente no próprio initializer.
 - Dado de negócio para o catálogo: schema `gold`, declarado em `gold_tables` no manifesto ou
-  registrado por `POST /api/extensions/internal/catalog/gold`. Muitas golds lidas pelos apps
+  registrado por `POST /api/extensions/internal/catalog/gold`. Publicação na Data Library e nas
+  Integrações/MCP declarada em `data_library` e `integrations` no manifesto (infinitestack-back#1454). Muitas golds lidas pelos apps
   (`weather-hub`, `recomendador-manejo`) são **escritas por agentes** do
   `infinitestack-agent-scripts` (`current-weather`, `forecast-weather`).
 
