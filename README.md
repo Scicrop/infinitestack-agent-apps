@@ -221,6 +221,8 @@ Arquivo raiz que o IS lê para identificar e validar o plugin. Deve existir tant
 | `web.local_assets_only` | sim | **Sempre `true`**. Proíbe CDNs externos; todos os assets devem estar em `classpath:/static/`. |
 | `accepts_service_tokens` | não | Padrão `false`. `true` deixa sistemas externos chamarem a API do app com um token de serviço do IS (`isk_`). Ver [Chamadas de sistema](#chamadas-de-sistema-tokens-de-serviço). |
 | `gold_tables` | não | Tabelas **gold** que o app cria e que devem ser catalogadas na fonte `agente-is` do app. Ver [Tabelas gold do app](#tabelas-gold-do-app-catálogo). |
+| `data_library` | não | Colunas das golds do app publicadas como itens da Data Library: `[{"table", "columns": []}]`. Ver [Publicar na Data Library e no MCP](#publicar-na-data-library-e-no-mcp). |
+| `integrations` | não | API Integrations (REST e tool MCP) sobre essas colunas: `[{"slug", "table", "columns", "filterable_columns", "description", "mcp"}]`. Ver [Publicar na Data Library e no MCP](#publicar-na-data-library-e-no-mcp). |
 
 ### Chamadas de sistema (tokens de serviço)
 
@@ -314,6 +316,44 @@ Content-Type: application/json
 - Desinstalar a última versão do app **inativa** a fonte, sem apagar dados. Reinstalar a reativa.
 
 Guia completo, com o lado dos scripts de agente: `HOW_REGISTER_GOLD_TABLES.md` do infinitestack-infra.
+
+### Publicar na Data Library e no MCP
+
+Depois de catalogada, uma gold só é consumida pelo Insights, pelas Integrações e pelo MCP se suas
+colunas estiverem publicadas na Data Library e numa API Integration. O app declara isso no manifesto,
+e o IS aplica (infinitestack-back#1454):
+
+```json
+"gold_tables": ["car_agent_app_imovel_vigente"],
+"data_library": [
+  { "table": "car_agent_app_imovel_vigente",
+    "columns": ["cod_imovel", "uf", "cod_municipio", "ind_status", "geom"] }
+],
+"integrations": [
+  { "slug": "car-imoveis",
+    "table": "car_agent_app_imovel_vigente",
+    "columns": ["cod_imovel", "uf", "ind_status", "geom"],
+    "filterable_columns": ["uf", "cod_municipio", "ind_status"],
+    "description": "Texto que o modelo lê para decidir quando e como usar a tool.",
+    "mcp": true }
+]
+```
+
+- `table` precisa estar em `gold_tables`. `columns` e `filterable_columns` da integração precisam
+  estar publicadas pela entrada de `data_library` da mesma tabela. `description` é obrigatória.
+  O IS recusa a instalação de um manifesto que quebre essas regras.
+- Coluna usada como filtro precisa de ontologia (`categoryId`/`subcategoryId` em `columns_metadata`
+  no registro da tabela); sem ela, a integração fica pendente com o motivo.
+- **Quem acessa não vem do pacote.** Nada é criado até um ADMIN liberar os grupos:
+  `appdata -app <plugin_id> -groups <g1,g2> -confirm`. `appdata -app <plugin_id>` mostra o que foi
+  declarado, criado e pulado, e por quê.
+- O IS aplica a declaração a cada start do app e a cada registro de gold do app (inclusive a
+  catalogação das colunas). O manifesto vence: edição manual num objeto do app volta ao declarado.
+  Um `slug` já usado por integração que o app não criou é pulado, nunca assumido.
+- Versão nova sem um objeto remove o objeto; desinstalar remove integrações e itens do app (os
+  dados no banco ficam).
+
+Contrato completo: `AGENT_APP_DEFINITIONS.md` do infinitestack-infra, "Publicar na Data Library e no MCP".
 
 ---
 
