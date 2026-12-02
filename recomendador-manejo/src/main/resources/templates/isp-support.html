@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suporte — Recomendador de Manejo</title>
+    <!-- Support kit served by the IS (back#1157): captures, reviews and sends the ticket. -->
+    <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0d0d0d;
+            --surface: #161616;
+            --border: #2a2a2a;
+            --text: #e8e8e8;
+            --muted: #8a8a8a;
+            --accent: #4ade80;
+            --danger: #f87171;
+            --radius: 8px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        header h1 { font-size: 16px; font-weight: 600; }
+
+        main { max-width: 720px; margin: 32px auto; padding: 0 24px; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            display: grid;
+            gap: 16px;
+        }
+
+        label { display: grid; gap: 6px; font-weight: 600; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 8px 10px;
+            font: inherit;
+            font-weight: 400;
+        }
+
+        textarea { min-height: 120px; resize: vertical; }
+
+        .shot img {
+            display: block;
+            max-width: 100%;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-top: 8px;
+        }
+
+        .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+        .muted { color: var(--muted); }
+        .error { color: var(--danger); }
+
+        button, .link {
+            background: var(--accent);
+            color: #0d0d0d;
+            border: 0;
+            border-radius: var(--radius);
+            padding: 8px 16px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            justify-self: start;
+        }
+
+        button:disabled { opacity: 0.6; cursor: progress; }
+        .secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Abrir chamado — Recomendador de Manejo</h1>
+        <a id="back" class="link secondary" th:href="@{${pluginBasePath} + '/'}">Voltar ao app</a>
+    </header>
+    <main>
+        <form id="form" class="card">
+            <div id="shot" class="shot" hidden>
+                <label class="check">
+                    <input id="include-shot" type="checkbox" checked>
+                    Incluir o print da tela
+                </label>
+                <img id="shot-img" alt="Print da tela do app no momento em que o suporte foi aberto">
+                <p class="muted">Confira se o print não mostra dados que você não quer enviar.</p>
+            </div>
+            <p id="no-shot" class="muted" hidden>Sem print da tela: abra o suporte pelo botão "Suporte" do app para incluir um.</p>
+
+            <label>Título
+                <input id="title" type="text" maxlength="200" required placeholder="Resuma o problema">
+            </label>
+            <label>Descrição
+                <textarea id="description" required placeholder="O que você fez, o que esperava e o que aconteceu"></textarea>
+            </label>
+
+            <p class="muted">
+                <span id="console-lines">0</span> linha(s) do console do navegador serão enviadas.
+                O log do app no servidor será anexado para a equipe de suporte.
+            </p>
+            <p id="error" class="error" hidden></p>
+            <button id="submit" type="submit">Enviar</button>
+        </form>
+
+        <div id="done" class="card" hidden>
+            <p>Chamado aberto. A equipe de suporte vai responder por lá.</p>
+            <a id="ticket-link" class="link" target="_blank" rel="noopener">Ver em Meus chamados</a>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var $ = function (id) { return document.getElementById(id); };
+            if (!window.ISSupport) {
+                $('error').textContent = 'O kit de suporte do InfiniteStack não carregou. Recarregue a página.';
+                $('error').hidden = false;
+                $('submit').disabled = true;
+                return;
+            }
+
+            var capture = ISSupport.capture();
+            if (capture && capture.screenshot) {
+                $('shot-img').src = capture.screenshot;
+                $('shot').hidden = false;
+            } else {
+                $('no-shot').hidden = false;
+            }
+            $('console-lines').textContent = capture ? capture.consoleLines || 0 : 0;
+            if (capture && capture.context && capture.context.appRoute) {
+                $('back').href = capture.context.appRoute;
+            }
+
+            $('form').addEventListener('submit', function (event) {
+                event.preventDefault();
+                $('submit').disabled = true;
+                $('error').hidden = true;
+                ISSupport.submit({
+                    title: $('title').value.trim(),
+                    description: $('description').value.trim(),
+                    includeScreenshot: $('include-shot').checked,
+                }).then(function (ticket) {
+                    $('ticket-link').href = ISSupport.ticketUrl(ticket.externalId);
+                    $('form').hidden = true;
+                    $('done').hidden = false;
+                }).catch(function (error) {
+                    $('error').textContent = (error.status === 401 || error.status === 403)
+                        ? 'Sua sessão expirou. Abra o app de novo pelo InfiniteStack.'
+                        : 'Não foi possível abrir o chamado. Tente de novo em instantes.';
+                    $('error').hidden = false;
+                    $('submit').disabled = false;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

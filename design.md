@@ -2,15 +2,15 @@
 
 Guia de design e UX para construir Agent Apps que **parecem nativos** do InfiniteStack (IS). O [README.md](README.md) cobre o contrato técnico (empacotamento `.ispz`, manifest, datasource, build). Este documento cobre o que torna um app **coeso visualmente** com o ecossistema IS e o que é necessário criar para um novo app seguir essa identidade.
 
-> Referências vivas: os apps `recomendador-manejo` e `satellite-hub-viewer` neste repositório são as implementações canônicas. Quando em dúvida, copie deles.
+> Referências vivas: o app `recomendador-manejo` neste repositório e o `satellite-hub` (repo `scicrop-dev/satellite-hub-agent-app`, pasta `agent-app/`) são as implementações canônicas. Quando em dúvida, copie deles.
 
 ---
 
 ## 1. Filosofia
 
-Um Agent App é renderizado **dentro de um iframe** na seção *Agents → Apps* do IS. Isso define tudo:
+Um Agent App abre **em aba nova** a partir da seção *Agents → Apps* do IS, na rota do próprio app (`/api/plugins/{id}/`), sem o menu e o cabeçalho do IS. Isso define tudo:
 
-1. **É um painel, não um site.** Não há barra de navegação própria, breadcrumbs, rodapé institucional nem logo de empresa. O IS já fornece a moldura. O app preenche o retângulo do iframe e nada mais. A única exceção é a **barra de ações** no canto direito do header (Configurações, Suporte, tema, Voltar ao IS), igual em todo app (§4 e README, "Barra de ações do header").
+1. **É um painel, não um site.** Não há barra de navegação própria, breadcrumbs, rodapé institucional, logo de empresa nem links "voltar". A aba do IS continua aberta ao lado, então o app não imita o shell do IS nem precisa de "voltar": ocupa a janela e nada mais. A única exceção é a **barra de ações** no canto direito do header (Configurações, Suporte, tema), igual em todo app (§4 e README, "Barra de ações do header"); app que ainda não tem a barra mostra o botão **Suporte** flutuante do kit, no canto inferior direito (ver §6).
 2. **Uma tela, autossuficiente.** O fluxo principal acontece em `isp-index.html`. Evite navegação entre páginas; prefira painéis, abas e modais dentro da mesma tela.
 3. **Tema escuro por padrão.** O IS é uma aplicação dark. Um app que abre claro destoa imediatamente e "quebra" a sensação de continuidade. O app pode oferecer um **modo claro opcional**, ligado por quem usa num botão do header; a receita está em "Modo claro e escuro" no [README.md](README.md).
 4. **Denso e técnico.** O público é operacional/analítico. Fontes pequenas (10–14px), muita informação por área, rótulos em caixa-alta discretos — não um marketing landing page.
@@ -24,7 +24,7 @@ Todos os apps declaram a paleta como variáveis CSS em `:root`. Use **exatamente
 
 ```css
 :root {
-    --bg:       #0d0d0d;   /* fundo da página / iframe        */
+    --bg:       #0d0d0d;   /* fundo da página                 */
     --surface:  #161616;   /* header, sidebar, cards          (alias: --panel)  */
     --surface2: #1e1e1e;   /* inputs, chips, blocos internos  (alias: --panel-2) */
     --border:   #2a2a2a;   /* divisórias e contornos          */
@@ -70,7 +70,7 @@ Regras de uso:
 
 ### Estrutura base — header + corpo em grid, travado no viewport
 
-O app ocupa 100% da altura do iframe e **não** rola a página inteira; cada painel rola internamente.
+O app ocupa 100% da altura da janela e **não** rola a página inteira; cada painel rola internamente.
 
 ```css
 body {
@@ -104,7 +104,7 @@ Padrão recorrente: **sidebar de 320px** com os controles/entradas à esquerda, 
         <span class="dot ready"></span> Pronto
     </div>
     <nav class="header-actions" aria-label="Ações">
-        <!-- Configurações (só admin), Suporte, tema, Voltar ao IS -->
+        <!-- Configurações (só admin), Suporte, tema -->
     </nav>
 </header>
 ```
@@ -112,7 +112,7 @@ Padrão recorrente: **sidebar de 320px** com os controles/entradas à esquerda, 
 - Fundo `--surface`, `border-bottom: 1px solid --border`, padding `~14px 24px`.
 - À esquerda: título + badge opcional.
 - À direita: o indicador de status com a "bolinha" (`.dot`/`.dot.ready` ganha glow verde) e, logo depois, separada por uma divisória de `1px` em `--border`, a **barra de ações**.
-- **Barra de ações:** botões de ícone (30×30px, SVG 16px em `currentColor`, cor `--muted`, `:hover` em `--text` sobre `--surface2`), cada um com dica (`title` + `aria-label`), nesta ordem: **Configurações** (só `ADMIN`/`SCICROP`), **Suporte**, **tema** (se o app tem o modo claro) e **Voltar ao IS**, sempre o último. HTML, CSS e regras em "Barra de ações do header" no [README.md](README.md). Nenhuma ação do app entra ali: a ação principal fica no corpo, no botão verde.
+- **Barra de ações:** botões de ícone (30×30px, SVG 16px em `currentColor`, cor `--muted`, `:hover` em `--text` sobre `--surface2`), cada um com dica (`title` + `aria-label`), nesta ordem: **Configurações** (só `ADMIN`/`SCICROP`), **Suporte** e **tema** (se o app tem o modo claro). HTML, CSS e regras em "Barra de ações do header" no [README.md](README.md). Nenhuma ação do app entra ali: a ação principal fica no corpo, no botão verde.
 
 ---
 
@@ -127,7 +127,7 @@ Catálogo do que os apps reaproveitam. Reuse estes; não invente variações.
 | **Botão secundário** | Fundo `--surface2`, borda `--border`, texto `--text`. |
 | **Badge / chip** | Pílula (`border-radius: 10–20px`), 10–11px, fundo tonal do contexto (verde-escuro p/ ok, azul-escuro p/ info). |
 | **Card de métrica** | Fundo `--surface`, borda, `border-radius`; barra de 3px no topo (`::before`) colorida pela escala semântica; valor 22px/700 + unidade 10px muted. |
-| **Tabela** | Cabeçalho muted caixa-alta, linhas separadas por `--border`, fonte 12–13px, hover sutil. |
+| **Tabela** | Cabeçalho muted caixa-alta, linhas separadas por `--border`, fonte 12–13px, hover sutil. **Sempre ordena e pagina** — ver [Tabelas: ordenação e paginação](#tabelas-ordenação-e-paginação). |
 | **Modal** | `position: fixed; inset:0` com backdrop `rgba(0,0,0,.6)`; painel `--surface` com borda e `border-radius: 10px`; alterna `.open` para exibir (`display:flex`). |
 | **Indicador de status** (`.dot`) | 7px círculo; `--muted` por padrão, vira `--accent` com `box-shadow` glow quando "ready". |
 | **Loader** | Spinner CSS (`border` + `border-top-color: --accent` + `@keyframes spin`). Nunca GIF externo. |
@@ -135,11 +135,58 @@ Catálogo do que os apps reaproveitam. Reuse estes; não invente variações.
 
 Geometria geral: `border-radius` 6–8px, espaçamentos múltiplos de ~4px, divisórias sempre `1px solid var(--border)`.
 
+### Tabelas: ordenação e paginação
+
+Toda tabela de dados do app **ordena e pagina**, com o mesmo comportamento do `BaseTable` do
+front do IS (`infinitestack-front`, `docs/ARCHITECTURE.md` §51). Quem usa o IS e abre o app
+deve encontrar a tabela funcionando do mesmo jeito. O visual continua o do app (§2–§5); o que
+segue é só o **comportamento**.
+
+**Ordenação**
+
+- **Toda coluna ordena.** As únicas exceções são colunas sem valor (ações, ícones).
+- Clique no cabeçalho alterna **crescente → decrescente → ordem original**. Clicar em outra coluna
+  começa em crescente. Só uma coluna ordena por vez.
+- Indicador no cabeçalho: seta ↑/↓ na coluna ativa, em `--accent`; nas outras, a seta aparece só no hover/foco.
+- Comparação: números e datas pelo valor (não pelo texto formatado: `9` antes de `10`,
+  `02/01/2026` depois de `31/12/2025`). Texto em ordem natural e sem diferenciar
+  maiúsculas/acentos: `Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })`.
+- **Vazios** (`null`, `''`, `NaN`, "—") **ficam no fim** nas duas direções. Empate mantém a ordem
+  original (sort estável).
+- Mudar a ordenação **volta para a página 1**.
+- Acessibilidade: o `<th>` tem `aria-sort="ascending|descending|none"` e o rótulo é um `<button>`,
+  para funcionar pelo teclado.
+
+**Paginação**
+
+- **25 linhas por página** por padrão; o seletor "Linhas por página" oferece **10 / 25 / 50 / 100**.
+  Trocar o tamanho volta para a página 1.
+- Rodapé da tabela: **"26–50 de 120"**, o seletor de linhas por página e a navegação
+  **primeira · anterior · números · próxima · última**. Os números mostram a primeira, a última e
+  a atual ±1, com "…" nos saltos (`1 … 5 6 7 … 20`). Primeira/anterior ficam desabilitados na
+  página 1, e próxima/última na última página.
+- Com uma página só, a navegação some (o intervalo e o seletor continuam). Sem linhas, o rodapé
+  some e fica o placeholder vazio (§5).
+- Se a lista encolher (filtro, exclusão) e a página atual deixar de existir, vá para a última página.
+- Em tela estreita os números de página viram "Página X de Y".
+
+**Onde ordenar e paginar**
+
+- **No navegador**, quando o endpoint devolve a lista inteira e ela é pequena (até alguns milhares
+  de linhas). O JS ordena a lista completa e depois fatia a página.
+- **No servidor**, quando a lista é grande ou cresce sem limite (histórico, execuções, dados de
+  tabela). O endpoint do app recebe `page` (começa em 1), `size`, `sort` (chave da coluna) e
+  `dir` (`asc`|`desc`; sem `sort` = ordem padrão), e devolve `{ "items": [...], "total": N }`.
+  A ordenação do servidor segue as regras acima (`NULLS LAST` nas duas direções e um desempate
+  fixo, como `ORDER BY <col> <dir> NULLS LAST, id`). A coluna de `sort` é validada contra uma lista
+  fixa de colunas permitidas, nunca concatenada direto no SQL.
+- Nunca ordene só a página visível: com a paginação ligada, a ordenação vale para a lista inteira.
+
 ---
 
-## 6. Comportamento no iframe
+## 6. Navegação, chamadas e suporte
 
-- **Nunca** use `window.top`, `target="_blank"` para navegar o próprio app, nem redirecionamentos de página inteira. Tudo é XHR/`fetch` para a própria API do plugin.
+- **Não** use `target="_blank"` para navegar o próprio app nem redirecionamentos de página inteira. Tudo é XHR/`fetch` para a própria API do plugin. A exceção é a página de suporte (`{base_path}/support`), que o kit abre.
 - Chamadas vão para `BASE + '/api/...'`, onde `BASE` é o `pluginBasePath`. O proxy do IS resolve tudo na mesma origem — **não há CORS** e não deve haver URL absoluta com host.
 - Injete o base path no JS via Thymeleaf inline (padrão canônico):
 
@@ -151,6 +198,7 @@ Geometria geral: `border-radius` 6–8px, espaçamentos múltiplos de ~4px, divi
 ```
 
   O comentário `/*[[...]]*/` é substituído pelo valor real em runtime e o literal serve de fallback no dev local.
+- **Suporte:** todo `isp-*.html` inclui o kit do IS no `<head>` e o app tem `isp-support.html` (contrato no [README](README.md#suporte-kit-e-isp-supporthtml)). Não ponha controles fixos no canto inferior direito, onde fica o botão **Suporte**; se o canto for do app, desligue o botão com `data-is-support-button="off"` e chame `ISSupport.open()` de um item do menu do app. `{base_path}/_is/` é do IS: nenhuma rota do app ali.
 - Estados longos (treino de modelo, carga de dados) → faça **polling** de um endpoint de status e reflita na bolinha do header; desabilite o botão de ação enquanto ocupado.
 
 ---
@@ -168,7 +216,7 @@ Decorrem de `web.local_assets_only: true` no manifest:
    <script th:src="@{${pluginAssetsPath} + '/maplibre-gl.js'}"></script>
    ```
 
-   (ver `satellite-hub-viewer`, que embarca MapLibre, geotiff, proj4 localmente.)
+   (ver o `satellite-hub`, em `satellite-hub-agent-app/agent-app`, que embarca MapLibre, geotiff, proj4 localmente.)
 4. **Sempre** use `th:href`/`th:src` com `${pluginAssetsPath}` — nunca caminho absoluto. O `PluginWebConfig` mapeia `pluginBasePath + "/assets/**"` → `classpath:/static/`.
 5. Ícones: SVG inline (preferido) ou um sprite local. Sem icon-font de CDN.
 
@@ -197,7 +245,7 @@ Checklist de design (complementa o checklist técnico do README):
 - [ ] `:root` com os tokens de cor da §2 (copie do `recomendador-manejo`).
 - [ ] Tema **escuro** por padrão; nenhum fundo branco/claro de bloco no modo escuro. Modo claro só como opção do botão no header, seguindo "Modo claro e escuro" do README.
 - [ ] `body` em `grid` travado em `100vh` com `overflow: hidden`; scroll só nos painéis internos.
-- [ ] **Header** com `--surface` + `border-bottom`, título 16px/600, indicador de status à direita e, depois dele, a **barra de ações** (Configurações só para admin, Suporte, tema, Voltar ao IS), em ícones com dica.
+- [ ] **Header** com `--surface` + `border-bottom`, título 16px/600, indicador de status à direita e, depois dele, a **barra de ações** (Configurações só para admin, Suporte, tema), em ícones com dica.
 - [ ] Layout **sidebar 320px + conteúdo `1fr`** (ajuste conforme o app, mas mantenha o idioma visual).
 - [ ] Títulos de seção em **caixa-alta 11px muted** com `letter-spacing`.
 - [ ] Ação primária em **botão verde** (`--accent`); secundárias em `--surface2`.
@@ -205,10 +253,12 @@ Checklist de design (complementa o checklist técnico do README):
 - [ ] Fonte **somente system stack**; nenhuma fonte importada.
 - [ ] **Zero CDN**: CSS/JS da app inline; libs de terceiros em `static/` via `pluginAssetsPath`.
 - [ ] `const BASE = /*[[${pluginBasePath}]]*/ '...'` para todas as chamadas `fetch`.
-- [ ] Nenhuma navegação de página inteira; modais/abas/painéis na mesma tela.
+- [ ] Nenhuma navegação de página inteira; modais/abas/painéis na mesma tela (exceto a página de suporte).
+- [ ] Kit de suporte no `<head>` de todo `isp-*.html` e `isp-support.html` presente; nada fixo no canto do botão **Suporte** (§6).
 - [ ] Estados de carregamento com spinner CSS + bolinha de status; botões desabilitam enquanto ocupados.
+- [ ] Tabelas de dados **ordenam** (toda coluna, asc → desc → original) e **paginam** (25 por padrão; 10/25/50/100) como em [Tabelas: ordenação e paginação](#tabelas-ordenação-e-paginação).
 - [ ] `isp-status.html` mínima no padrão da §8.
 - [ ] Todos os templates com prefixo `isp-`.
 - [ ] Texto da UI em **pt-BR** (`<html lang="pt-BR">`), coerente com os apps existentes.
 
-> Atalho recomendado: comece copiando `isp-index.html` do app cuja estrutura mais se parece com o seu (`recomendador-manejo` para formulário→resultado; `satellite-hub-viewer` para mapa/visualização) e troque o conteúdo, preservando tokens, header e layout.
+> Atalho recomendado: comece copiando `isp-index.html` do app cuja estrutura mais se parece com o seu (`recomendador-manejo` para formulário→resultado; `satellite-hub`, no `satellite-hub-agent-app`, para mapa/visualização) e troque o conteúdo, preservando tokens, header e layout.

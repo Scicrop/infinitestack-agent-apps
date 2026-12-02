@@ -33,4 +33,12 @@ public class AgentPanelController {
         model.addAttribute("pluginPath", request.getRequestURI());
         return "isp-status";
     }
+
+    /** Support ticket review, opened by ISSupport.open() from the IS support kit (back#1157). */
+    @GetMapping("/support")
+    public String support(Model model) {
+        model.addAttribute("pluginBasePath", pluginBasePath);
+        model.addAttribute("pluginAssetsPath", pluginAssetsPath);
+        return "isp-support";
+    }
 }

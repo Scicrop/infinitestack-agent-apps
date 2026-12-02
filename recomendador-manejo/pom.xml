@@ -13,7 +13,7 @@
 
     <groupId>com.infinitestack</groupId>
     <artifactId>recomendador-manejo</artifactId>
-    <version>1.0.0</version>
+    <version>1.2.0</version>
     <packaging>jar</packaging>
     <name>Recomendador de Manejo</name>
 
@@ -37,6 +37,11 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
+        </dependency>
+        <!-- Oracle as IS_DESTINATION_DB (version managed by the Spring Boot parent). -->
+        <dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc11</artifactId>
         </dependency>
 
         <!-- Smile ML: RandomForest + GradientTreeBoost -->

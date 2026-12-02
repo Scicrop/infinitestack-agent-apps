@@ -6,7 +6,7 @@ Documentação oficial para criação de **Agent Apps** — aplicações Spring 
 
 ## Conceito
 
-Um Agent App é uma aplicação Spring Boot empacotada no formato `.ispz` que o IS instala, inicializa e proxeia automaticamente. Do ponto de vista do usuário final, o app aparece na seção **Agents → Apps** do IS como um painel web com iframe.
+Um Agent App é uma aplicação Spring Boot empacotada no formato `.ispz` que o IS instala, inicializa e proxeia automaticamente. Do ponto de vista do usuário final, o app aparece na seção **Agents → Apps** do IS e abre em aba nova, como um painel web na rota do próprio app.
 
 ```
 Usuário → Frontend IS → Nginx → Backend IS (proxy) → Agent App (processo isolado)
@@ -18,11 +18,51 @@ O host IS é responsável por:
 - Alocar uma porta dinâmica e iniciar o JAR como subprocesso
 - Injetar credenciais de banco e tokens via variáveis de ambiente
 - Autenticar e autorizar o usuário antes de fazer o proxy da requisição
-- Exibir o app no frontend via iframe na rota `/api/plugins/{pluginId}/`
+- Abrir o app a partir do frontend, em aba nova, na rota `/api/plugins/{pluginId}/`
+- Atender o suporte do app no prefixo reservado `/api/plugins/{pluginId}/_is/` (ver [Suporte](#suporte-kit-e-isp-supporthtml))
 
 O Agent App **não** gerencia autenticação, não acessa o banco de dados do IS diretamente e não abre porta pública — tudo passa pelo host.
 
+> **Onde criar um app novo:** em repositório próprio, em `apps/<nome>/` no workspace (`github.com/scicrop-dev/<nome>`), seguindo este README e o [design.md](design.md). Este repositório guarda o contrato e o app de exemplo. Ver [Apps neste repositório](#apps-neste-repositório).
+
 > **Design e UX:** este README cobre o contrato técnico (empacotamento, manifest, datasource, build). Para a identidade visual e o padrão de interface que tornam um app coeso com o IS, veja **[design.md](design.md)**.
+
+---
+
+## Apps neste repositório
+
+Este repositório guarda o **contrato** de um Agent App (este README, o [design.md](design.md) e os
+guias abaixo) e um app de exemplo, [`recomendador-manejo/`](recomendador-manejo/) (modelos
+preditivos de produtividade de cana e simulação de cenários). Os apps em produção são repositórios
+próprios em `apps/<nome>/` no workspace (remote `scicrop-dev/<nome>`), todos seguindo este contrato:
+os que viviam aqui (barry, chatbots, dbviewer, weather-hub, forms) saíram em 2026-11-26, e o
+Satellite Hub em 2026-10-27 ([`scicrop-dev/satellite-hub-agent-app`](https://github.com/scicrop-dev/satellite-hub-agent-app)).
+
+| Guia | Assunto |
+|------|---------|
+| [AGENT_APPS_CONFIG.md](AGENT_APPS_CONFIG.md) | Configuração do app em JSON com schema, sobrescrita por instância e tela de Configurações |
+| [AGENT_APPS_WORKFLOWS_COMMUNICATION.md](AGENT_APPS_WORKFLOWS_COMMUNICATION.md) | Disparar, acompanhar e parar workflows do IS a partir do app |
+| [HOW_TO_CREATE_GRAALVM_AGENT_APPS.md](HOW_TO_CREATE_GRAALVM_AGENT_APPS.md) | App novo como executável nativo (GraalVM) |
+| [HOW_TO_PORT_TO_GRAALVM_AGENT_APPS.md](HOW_TO_PORT_TO_GRAALVM_AGENT_APPS.md) | Portar um app JVM para nativo |
+
+### Quickstart
+
+Requisitos: JDK 17, Maven (`mvn` no PATH), `zip` e `sha256sum`.
+
+```bash
+cd recomendador-manejo      # ou apps/<nome> no workspace
+mvn test                    # testes unitários (sem banco), nos apps que têm src/test
+mvn spring-boot:run         # local em http://localhost:8080/api/plugins/recomendador-manejo/ (Postgres em localhost:5432)
+./scripts/build-all.sh      # gera out/recomendador-manejo-<versão>.ispz
+```
+
+Gere o `.ispz` que vai para produção a partir da `main` atualizada.
+
+### Documentação para quem desenvolve
+
+- **[AGENTS.md](AGENTS.md)** — comandos, mapa de onde mexer, convenções e armadilhas (para pessoas e agentes de IA).
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — componentes, ciclo de vida no host, rotas internas, modelo de dados e dependências com os outros repositórios.
+- **[design.md](design.md)** — identidade visual dos apps.
 
 ---
 
@@ -31,7 +71,6 @@ O Agent App **não** gerencia autenticação, não acessa o banco de dados do IS
 ```
 meu-agent-app/
 ├── pom.xml
-├── mvnw / mvnw.cmd
 ├── plugin-manifest.json              ← metadados do plugin (versionado junto do fonte)
 ├── package-layout/
 │   └── meu-agent-plugin/             ← layout exato do pacote .ispz
@@ -45,7 +84,8 @@ meu-agent-app/
 │       ├── web/
 │       │   └── templates/
 │       │       ├── isp-index.html    ← obrigatório
-│       │       └── isp-status.html   ← obrigatório
+│       │       ├── isp-status.html   ← obrigatório
+│       │       └── isp-support.html  ← obrigatório em app novo (suporte)
 │       └── docs/
 │           └── README.txt
 ├── scripts/
@@ -147,12 +187,14 @@ Arquivo raiz que o IS lê para identificar e validar o plugin. Deve existir tant
   "description": "Descrição do que este app faz.",
   "entrypoint": "com.infinitestack.agent.app.Application",
   "base_path": "/api/plugins/meu-agent",
-  "supported_destination_databases": ["postgresql"],
+  "supported_destination_databases": ["postgres"],
   "requires_host_authentication": true,
   "requires_host_authorization": true,
   "requires_host_datasource": true,
   "allows_own_user_store": false,
   "allows_own_datasource": false,
+  "accepts_service_tokens": false,
+  "gold_tables": [],
   "web": {
     "templates_path": "templates",
     "static_path": "static",
@@ -168,14 +210,110 @@ Arquivo raiz que o IS lê para identificar e validar o plugin. Deve existir tant
 | `version` | sim | Semver. Usado no nome do arquivo `.ispz`. |
 | `entrypoint` | sim | Classe `main` do Spring Boot. |
 | `base_path` | sim | Prefixo de rota no qual o IS proxeia o app. Deve ser `/api/plugins/{slug}`. |
-| `supported_destination_databases` | sim | Lista de bancos aceitos: `"postgresql"`, `"oracle"`, `"sqlserver"`. |
+| `supported_destination_databases` | sim | Lista de bancos aceitos: `"postgres"` e/ou `"oracle"` (os únicos que o host aceita). Precisa incluir o banco do host IS, senão a instalação é recusada. |
 | `requires_host_authentication` | sim | **Sempre `true`**. O IS valida o JWT antes de proxear. |
 | `requires_host_authorization` | sim | **Sempre `true`**. O IS aplica RBAC. |
 | `requires_host_datasource` | sim | **Sempre `true`**. As credenciais do banco vêm do IS. |
 | `allows_own_user_store` | sim | **Sempre `false`**. O app não mantém usuários próprios. |
 | `allows_own_datasource` | sim | **Sempre `false`**. O app não define conexão própria. |
-| `web.thymeleaf` | não | `true` para apps com UI Thymeleaf. |
-| `web.local_assets_only` | não | `true` proíbe CDNs externos; todos os assets devem estar em `classpath:/static/`. |
+| `web` | sim | Objeto obrigatório. |
+| `web.thymeleaf` | sim | **Sempre `true`**. O host só aceita apps com UI Thymeleaf. |
+| `web.local_assets_only` | sim | **Sempre `true`**. Proíbe CDNs externos; todos os assets devem estar em `classpath:/static/`. |
+| `accepts_service_tokens` | não | Padrão `false`. `true` deixa sistemas externos chamarem a API do app com um token de serviço do IS (`isk_`). Ver [Chamadas de sistema](#chamadas-de-sistema-tokens-de-serviço). |
+| `gold_tables` | não | Tabelas **gold** que o app cria e que devem ser catalogadas na fonte `agente-is` do app. Ver [Tabelas gold do app](#tabelas-gold-do-app-catálogo). |
+
+### Chamadas de sistema (tokens de serviço)
+
+Um ADMIN do IS pode criar um **token de serviço** (`isk_...`) com escopo em agent apps
+(infinitestack-back#1155, M5). O IS só repassa a chamada ao app quando:
+
+1. o manifesto instalado declara `"accepts_service_tokens": true`; e
+2. o `plugin_id` do app está no escopo do token.
+
+Fora disso, o IS responde `403` e a chamada nem chega ao app. App que não declara o campo nunca
+recebe chamada de sistema.
+
+O app nunca vê o token, porque o IS descarta `Authorization` e `Cookie` no repasse. A identidade
+chega nos cabeçalhos:
+
+| Cabeçalho | Usuário (JWT/cookie) | Token de serviço |
+|---|---|---|
+| `X-IS-Principal-Type` | `user` | `service` |
+| `X-IS-User-Id` | id do usuário | `svc:<id do token>` |
+| `X-IS-Username` | id do usuário | nome do token |
+| `X-IS-Role` | `ADMIN`, `SCICROP` ou `USER` | `SERVICE` |
+
+`X-IS-Username` traz o id, não o nome de exibição. Para mostrar o nome de alguém ou saber de que
+grupos a pessoa faz parte, consulte o diretório do IS pela rota interna
+`GET {IS_HOST_BASE_URL}/api/extensions/internal/directory/users/{userId}` (com `X-IS-Plugin-Id`
+e `X-IS-Plugin-Internal-Token`); a lista completa está em `ARCHITECTURE.md`, item 5.
+
+O token passa em qualquer método HTTP. Quem decide o que um sistema pode fazer é o app: confira
+`X-IS-Principal-Type` antes de qualquer ação que só faça sentido com uma pessoa (tela,
+aprovação, dados pessoais), e responda `403` ao que não for para sistema.
+
+### Tabelas gold do app (catálogo)
+
+As tabelas de funcionamento do app vivem em `apps` (ver [Banco de dados](#banco-de-dados--nomenclatura-obrigatória))
+e **não** vão para o catálogo. Quando o app produz **dado de negócio** que deve aparecer no Catalog
+Explorer, na Data Library, nas Integrações e no MCP, ele grava numa tabela **gold** e a cataloga.
+
+**Só vai para `gold` o que deve ser catalogado** — o dado que a Data Library, as Integrações e o
+MCP consomem. Estado do app (filas, jobs, vínculos, configurações de exibição) fica em `apps`, mesmo
+quando é um agente quem escreve a tabela. Exemplo: no satellite-hub (`satellite-hub-agent-app`), `areas`,
+`analytics_indices` e `analytics_values` estão em `gold`; cenas, jobs, pedidos e paletas, em `apps`.
+Um agente que grava dado do app cataloga na fonte do app com
+`register_gold_table(..., app_id="<plugin_id>")` (lib >= 0.4.1).
+
+Toda gold de um app é catalogada numa **fonte própria do tipo `agente-is`**, com id
+`agente-is:<plugin_id>` e o nome do app, criada pelo IS no primeiro registro (infinitestack-back#1158).
+O app nunca escolhe a fonte, e nunca edita o `catalogExplorer.json`.
+
+Há dois jeitos de registrar, e eles se combinam:
+
+**1. Declarar no manifesto.** Sem código:
+
+```json
+"gold_tables": ["satellite_hub_analytics_values"]
+```
+
+Na instalação e a cada start do runtime, o IS cataloga as tabelas declaradas que **já existem**
+fisicamente. A que ainda não existe é ignorada com log e entra no próximo start.
+
+**2. Chamar a API interna**, por exemplo logo depois de criar a tabela, ou para mandar a ontologia
+das colunas:
+
+```
+POST {IS_HOST_BASE_URL}/api/extensions/internal/catalog/gold
+X-IS-Plugin-Id: {IS_PLUGIN_ID}
+X-IS-Plugin-Internal-Token: {IS_PLUGIN_INTERNAL_TOKEN}
+Content-Type: application/json
+
+{
+  "table": "satellite_hub_analytics_values",
+  "columns_metadata": {
+    "mean": { "description": "Média do índice na área", "data_nature": "continuous" }
+  }
+}
+```
+
+| Resposta | Quando |
+|---|---|
+| `200` | Registrada. Corpo: `sourceId`, `table`, `columns`, `created`, `sourceCreated`, `movedFrom`, `warnings` e, com `columns_metadata`, `catalogColumns`. |
+| `207` | Registrada, mas parte da ontologia das colunas falhou (`catalogColumns` diz qual e por quê). |
+| `400` | Schema diferente de gold, ou `columns_metadata` recusado (a tabela fica registrada sem ele). |
+| `403` | Header de outro app ou token inválido: um app só registra na **própria** fonte. |
+| `404` | A tabela não existe no destino. Crie antes de registrar. |
+
+- `table` é o **nome lógico** (`gold.x` ou `x`). No Oracle a gold é `<USUARIO>.GOLD_X` (o tier é
+  prefixo do nome), mas registra-se `x`.
+- `columns_metadata` usa os campos do editor de colunas do Catalog Explorer (`categoryId`,
+  `subcategoryId`, `unit`, `description`, `periodicity`, `espacialidade`, `data_nature`), com slugs
+  de `data/categories.json` do infra.
+- Registrar de novo é idempotente: atualiza as colunas e mantém os ids e a ontologia já gravados.
+- Desinstalar a última versão do app **inativa** a fonte, sem apagar dados. Reinstalar a reativa.
+
+Guia completo, com o lado dos scripts de agente: `HOW_REGISTER_GOLD_TABLES.md` do infinitestack-infra.
 
 ---
 
@@ -225,17 +363,18 @@ infinitestack.plugin.assets-path=${infinitestack.plugin.base-path}/assets
 infinitestack.plugin.data-root=${IS_PLUGIN_INSTALL_PATH:./data}
 
 # Banco de dados do cliente (conforme supported_destination_databases)
-infinitestack.destination.db=${IS_DESTINATION_DB:postgresql}
+infinitestack.destination.db=${IS_DESTINATION_DB:postgres}
 
 # Credenciais PostgreSQL injetadas pelo IS
 spring.datasource.url=${IS_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
 spring.datasource.username=${IS_DATASOURCE_USERNAME:postgres}
 spring.datasource.password=${IS_DATASOURCE_PASSWORD:}
 
-# Credenciais Oracle (quando supported_destination_databases inclui oracle)
-oracle.datasource.url=${IS_ORACLE_URL:}
-oracle.datasource.username=${IS_ORACLE_USERNAME:}
-oracle.datasource.password=${IS_ORACLE_PASSWORD:}
+# Credenciais Oracle (quando supported_destination_databases inclui oracle), injetadas pelo IS
+# como ORACLE_DATASOURCE_*. O usuário também é o schema da gold no Oracle.
+oracle.datasource.url=${ORACLE_DATASOURCE_URL:}
+oracle.datasource.username=${ORACLE_DATASOURCE_USERNAME:}
+oracle.datasource.password=${ORACLE_DATASOURCE_PASSWORD:}
 
 # Comunicação de volta ao host IS (para chamar APIs internas)
 infinitestack.host.base-url=${IS_HOST_BASE_URL:http://127.0.0.1:8081}
@@ -256,10 +395,11 @@ infinitestack.active-llm.credential-key=${IS_ACTIVE_LLM_CREDENTIAL_KEY:}
 | `IS_PLUGIN_INSTALL_PATH` | Diretório de instalação do plugin no servidor |
 | `IS_PLUGIN_ID` | `plugin_id` do manifest |
 | `IS_PLUGIN_INTERNAL_TOKEN` | Token para o app chamar APIs internas do IS |
-| `IS_DESTINATION_DB` | Tipo de banco: `postgresql`, `oracle`, `sqlserver` |
+| `IS_DESTINATION_DB` | Tipo de banco do host: `postgres` (padrão) ou `oracle` |
 | `IS_DATASOURCE_URL` | JDBC URL do banco de destino |
 | `IS_DATASOURCE_USERNAME` | Usuário do banco |
 | `IS_DATASOURCE_PASSWORD` | Senha do banco |
+| `ORACLE_DATASOURCE_URL`, `ORACLE_DATASOURCE_USERNAME`, `ORACLE_DATASOURCE_PASSWORD` | Credenciais do destino Oracle (vazias quando o host é Postgres). O usuário é o schema da gold |
 | `IS_HOST_BASE_URL` | URL interna do backend IS |
 | `IS_ACTIVE_LLM_PROVIDER` | Provedor LLM ativo (ex.: `openai`) |
 | `IS_ACTIVE_LLM_MODEL` | Modelo LLM ativo (ex.: `o4-mini`) |
@@ -325,7 +465,7 @@ public class PluginRuntimeController {
 
 ### `AgentPanelController.java` — obrigatório
 
-Expõe a UI do app. O IS abre `GET {base_path}/` no iframe.
+Expõe a UI do app. O IS abre `GET {base_path}/` em aba nova; `GET {base_path}/support` é a página de suporte.
 
 ```java
 package com.infinitestack.agent.app.controller;
@@ -361,6 +501,12 @@ public class AgentPanelController {
         return "isp-status";
     }
 
+    @GetMapping("/support")
+    public String support(Model model) {
+        populateModel(model);
+        return "isp-support";
+    }
+
     private void populateModel(Model model) {
         model.addAttribute("pluginBasePath", pluginBasePath);
         model.addAttribute("pluginAssetsPath", pluginAssetsPath);
@@ -371,6 +517,20 @@ public class AgentPanelController {
 ### `PluginDataSourceConfig.java`
 
 Constrói o `DataSource` a partir das variáveis de ambiente injetadas. Adapte os casos conforme os bancos que o app suporta.
+
+> O host manda `IS_DESTINATION_DB=postgres` ou `oracle` (não `postgresql`) e injeta as duas
+> credenciais: `SPRING_DATASOURCE_*` e `ORACLE_DATASOURCE_*` (vazias quando não é o destino). O app
+> usa só as do banco escolhido. Referência funcionando nos dois bancos: `recomendador-manejo/`
+> (`config/DestinationDbProperties.java` + `config/PluginDataSourceConfig.java`), back#1410.
+>
+> Para o mesmo SQL rodar nos dois bancos:
+> - **Nome da gold**: `gold.x` no Postgres, `<USUARIO>.GOLD_X` no Oracle (não há schema por tier; o
+>   tier é prefixo no schema do usuário, regra do `CatalogDestinationNaming` do back).
+> - **Números**: o Oracle devolve `BigDecimal` para `FLOAT`/`NUMBER`. Leia como `Number`, nunca com
+>   cast `(Double)`.
+> - **Datas**: tabela criada pelo SQLAlchemy (agentes) tem `DATE` no Oracle, sem fuso. Leia com
+>   `rs.getTimestamp(col, Calendar UTC)`, senão a data desloca pelo fuso da JVM.
+> - **Identificadores**: sem aspas o Oracle sobe para maiúsculas; com aspas, use a caixa gravada.
 
 ```java
 package com.infinitestack.agent.app.config;
@@ -388,7 +548,7 @@ public class PluginDataSourceConfig {
     @Bean
     @Primary
     public DataSource pluginDataSource(
-        @Value("${infinitestack.destination.db:postgresql}") String destinationDb,
+        @Value("${infinitestack.destination.db:postgres}") String destinationDb,
         @Value("${spring.datasource.url:}") String pgUrl,
         @Value("${spring.datasource.username:}") String pgUser,
         @Value("${spring.datasource.password:}") String pgPass,
@@ -399,7 +559,7 @@ public class PluginDataSourceConfig {
         DriverManagerDataSource ds = new DriverManagerDataSource();
 
         switch (destinationDb.toLowerCase()) {
-            case "postgresql" -> {
+            case "postgres", "postgresql" -> {
                 ds.setDriverClassName("org.postgresql.Driver");
                 ds.setUrl(pgUrl);
                 ds.setUsername(pgUser);
@@ -517,7 +677,7 @@ O nome fica longo, e isso é aceitável: essas tabelas são lidas por código e 
 não digitadas o tempo todo.
 
 > **Atenção ao nome das variáveis.** O host injeta `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`
-> e `SPRING_DATASOURCE_PASSWORD` — não `IS_DATASOURCE_*`. Elas chegam como variáveis de ambiente e,
+> e `SPRING_DATASOURCE_PASSWORD` (e, para Oracle, `ORACLE_DATASOURCE_*`) — não `IS_DATASOURCE_*`. Elas chegam como variáveis de ambiente e,
 > por terem precedência sobre o `application.properties`, sobrescrevem `spring.datasource.*`
 > diretamente. O `${IS_DATASOURCE_URL:...}` que aparece nos exemplos serve apenas de default para
 > desenvolvimento local.
@@ -532,7 +692,7 @@ Templates ficam em `src/main/resources/templates/`.
 
 ### `isp-index.html` — obrigatório
 
-Ponto de entrada do app. O IS abre esta página no iframe.
+Ponto de entrada do app. O IS abre esta página em aba nova.
 
 ```html
 <!DOCTYPE html>
@@ -541,6 +701,7 @@ Ponto de entrada do app. O IS abre esta página no iframe.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meu Agent App</title>
+    <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
     <link rel="stylesheet" th:href="@{${pluginAssetsPath} + '/css/app.css'}">
 </head>
 <body>
@@ -558,10 +719,52 @@ Ponto de entrada do app. O IS abre esta página no iframe.
 <head>
     <meta charset="UTF-8">
     <title>Status</title>
+    <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
 </head>
 <body>
     <p>Status: <span th:text="${pluginStatus}">unknown</span></p>
     <p>Path: <span th:text="${pluginPath}">-</span></p>
+</body>
+</html>
+```
+
+### `isp-support.html` — obrigatório em app novo
+
+Página de revisão e envio do chamado de suporte, servida em `GET {base_path}/support`. Ver
+[Suporte: kit e `isp-support.html`](#suporte-kit-e-isp-supporthtml). O template gerado pelo IS
+(`infinitestack-back`, `src/main/resources/agent-app-template/src/main/resources/templates/isp-support.html`)
+é a versão de referência; o mínimo é:
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Suporte</title>
+    <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
+</head>
+<body>
+    <form id="form">
+        <img id="shot" alt="Print da tela" hidden>
+        <label><input id="include-shot" type="checkbox" checked> Incluir o print</label>
+        <input id="title" required>
+        <textarea id="description" required></textarea>
+        <p>O log do app no servidor será anexado para a equipe de suporte.</p>
+        <button>Enviar</button>
+    </form>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {   // roda depois do kit (defer)
+            var $ = function (id) { return document.getElementById(id); };
+            var capture = ISSupport.capture();          // print, console e contexto guardados pelo open()
+            if (capture && capture.screenshot) { $('shot').src = capture.screenshot; $('shot').hidden = false; }
+            $('form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                ISSupport.submit({ title: $('title').value, description: $('description').value,
+                                   includeScreenshot: $('include-shot').checked })
+                    .then(function (ticket) { location.href = ISSupport.ticketUrl(ticket.externalId); });
+            });
+        });
+    </script>
 </body>
 </html>
 ```
@@ -577,11 +780,60 @@ Para referenciar assets, use sempre `th:href` / `th:src` com `${pluginAssetsPath
 
 ---
 
+## Suporte: kit e `isp-support.html`
+
+O usuário abre um chamado de suporte **de dentro do app**, com o print da tela em que estava, o
+console do navegador, o contexto e o log do processo do app no servidor (infinitestack-back#1157).
+O app não escreve Java para isso: inclui o kit do IS e a página `isp-support.html`.
+
+**Prefixo reservado:** `{base_path}/_is/` pertence ao IS em todo app. O back atende essas rotas
+antes do proxy e recusa (404) qualquer outra sob `_is/`, então **não mapeie rotas próprias nele**.
+
+| Rota (servida pelo IS) | Para quê |
+|---|---|
+| `GET {base_path}/_is/support-kit.js` | O kit, o mesmo para todos os apps (inclui o `html-to-image`, sem CDN) |
+| `GET {base_path}/_is/support-kit.css` | Estilo do botão flutuante (carregado pelo próprio kit) |
+| `POST {base_path}/_is/support/tickets` | Abre o chamado em nome do usuário logado (cookie da sessão do app) |
+
+**Inclua o kit no `<head>` de todo `isp-*.html`:**
+
+```html
+<script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" defer></script>
+```
+
+O kit:
+
+1. Captura o console desde o carregamento (`console.*`, erros e promises rejeitadas), com tokens e
+   senhas redigidos.
+2. Mostra um botão flutuante **Suporte**. Para pôr o link no menu do app, desligue o botão com
+   `data-is-support-button="off"` na tag `<script>` e chame `ISSupport.open()`.
+3. No clique, tira o print da tela atual **antes** de navegar, guarda print, console e contexto
+   (rota, viewport, idioma) e abre `{base_path}/support`.
+
+| API | O que faz |
+|---|---|
+| `ISSupport.open()` | Captura e abre a página de suporte |
+| `ISSupport.addContext({...})` | Acrescenta estado útil ao chamado (tela, registro aberto, filtros) |
+| `ISSupport.capture()` | Na página de suporte: o que o `open()` guardou (`screenshot`, `consoleLines`, `context`) ou `null` |
+| `ISSupport.submit({title, description, includeScreenshot})` | Envia o chamado; resolve com `{externalId, ...}`, rejeita com `error.status` |
+| `ISSupport.ticketUrl(externalId)` | Link do chamado em **Meus chamados** no IS |
+
+O IS completa o chamado sozinho: `origin=agent-app`, `pluginId`, nome e versão do app, se o
+runtime está rodando e o fim do log do processo como anexo **interno** (visto só pela equipe de
+suporte), com as senhas e tokens injetados pelo IS redigidos. O que o app manda em `context` não
+sobrescreve esses campos. Elementos com o atributo `data-support-exclude` ficam fora do print.
+
+**Contrato:** `isp-support.html` é obrigatório em app novo e recomendado nos existentes até a
+próxima versão de cada um. Hoje o validador do `.ispz` só **avisa** quando falta; numa versão
+futura do contrato vira erro.
+
+---
+
 ## Scripts de build
 
 ### Pré-requisito
 
-Java 17+ e Maven wrapper (`mvnw`) no projeto. Os scripts devem estar em `scripts/`.
+Java 17+ e Maven (`mvn`) no PATH — os apps deste repositório não commitam Maven wrapper. Os scripts devem estar em `scripts/`.
 
 ### `scripts/step1-build-jar.sh`
 
@@ -594,7 +846,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$PLUGIN_ROOT/build"
 mkdir -p "$BUILD_DIR"
-"$PLUGIN_ROOT/mvnw" -q -DskipTests clean package
+cd "$PLUGIN_ROOT"
+mvn -q -DskipTests clean package
 JAR_PATH="$(ls "$PLUGIN_ROOT/target"/*.jar | grep -v 'original-' | head -n 1)"
 cp "$JAR_PATH" "$BUILD_DIR/plugin.jar"
 echo "[step1] Jar pronto em $BUILD_DIR/plugin.jar"
@@ -629,6 +882,7 @@ cp "$BUILD_DIR/plugin.jar" "$STAGING_DIR/app/plugin.jar"
     config/plugin-permissions.json \
     web/templates/isp-index.html \
     web/templates/isp-status.html \
+    web/templates/isp-support.html \
     > checksums.sha256
 )
 echo "[step2] Staging pronto em $STAGING_DIR"
@@ -702,7 +956,8 @@ meu-agent-plugin-1.0.0.ispz
     ├── web/
     │   └── templates/
     │       ├── isp-index.html
-    │       └── isp-status.html
+    │       ├── isp-status.html
+    │       └── isp-support.html
     └── docs/
         └── README.txt
 ```
@@ -897,16 +1152,16 @@ ordem, visível em todas as telas:
 | 1 | **Configurações** | só `ADMIN` e `SCICROP` | abre a tela de configurações do próprio app |
 | 2 | **Suporte** | todos | abre um chamado com print e console (`support-kit.js` do IS) |
 | 3 | **Modo claro/escuro** | todos, se o app oferece o modo claro | alterna o tema |
-| 4 | **Voltar ao IS** | todos | volta a **Agents → Apps** |
 
 - **Ícone com dica, sem texto.** Cada botão é um ícone SVG inline (sem biblioteca externa) com
   `title`, que é a dica ao passar o mouse, e `aria-label` com o mesmo texto, para leitor de tela. O
   tema troca a dica conforme o modo ("Modo claro" / "Modo escuro").
-- **Voltar ao IS é sempre o último**, no canto. Um botão que o app não tem (o tema, por exemplo)
-  some sem deixar buraco, e a ordem dos outros não muda.
+- **Sem "Voltar ao IS".** O app abre em aba nova e a aba do IS continua aberta ao lado (ver
+  [design.md](design.md) §1), então não há link de volta. Um botão que o app não tem (o tema, por
+  exemplo) some sem deixar buraco, e a ordem dos outros não muda.
 - **A bolinha de status** (design.md §4) fica logo à esquerda do grupo, separada por uma divisória
   vertical de `1px` em `--border`.
-- **Nada além desses quatro** no grupo. Ação do app vai no corpo da tela, não no header.
+- **Nada além desses três** no grupo. Ação do app vai no corpo da tela, não no header.
 
 ### Estrutura
 
@@ -930,10 +1185,6 @@ ordem, visível em todas as telas:
                 title="Modo claro" aria-label="Modo claro" aria-pressed="false">
             <!-- lua e sol: ver "Modo claro e escuro" -->
         </button>
-        <a class="icon-btn" href="/agents/apps" target="_parent"
-           title="Voltar ao IS" aria-label="Voltar ao IS">
-            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-        </a>
     </nav>
 </header>
 ```
@@ -952,8 +1203,7 @@ header .spacer { flex: 1; }
                 stroke-linecap: round; stroke-linejoin: round; }
 ```
 
-A dica é o `title` nativo do navegador: não precisa de biblioteca, funciona no iframe e segue o
-tema do sistema.
+A dica é o `title` nativo do navegador: não precisa de biblioteca e segue o tema do sistema.
 
 ### Configurações: só admin, decidido no servidor
 
@@ -994,8 +1244,9 @@ com revisão e `409` quando outra pessoa salvou antes.
 
 ### Suporte
 
-O IS serve o kit de suporte para cada app. O app o inclui no `<head>` com o botão flutuante
-desligado, porque o botão fica na barra:
+O kit, as rotas `_is/` e a página `isp-support.html` estão em
+[Suporte: kit e `isp-support.html`](#suporte-kit-e-isp-supporthtml). Com a barra de ações, o app
+inclui o kit no `<head>` com o botão flutuante desligado, porque o botão fica na barra:
 
 ```html
 <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" data-is-support-button="off" defer></script>
@@ -1006,12 +1257,8 @@ desligado, porque o botão fica na barra:
 document.getElementById('btn-support').onclick = () => { if (window.ISSupport) window.ISSupport.open(); };
 ```
 
-O `data-support-exclude` no botão tira ele do print do chamado.
-
-### Voltar ao IS
-
-O app roda num `<iframe>`, então o link usa `target="_parent"` (ou
-`window.parent.location.href = '/agents/apps'`). Nunca `window.top`.
+O `data-support-exclude` no botão tira ele do print do chamado. App sem a barra de ações mantém o
+botão flutuante do kit.
 
 ---
 
@@ -1078,8 +1325,7 @@ O script não tem `[[` nem `]]`, que o Thymeleaf interpretaria.
 
 ### 3. O botão
 
-Um botão de ícone na barra de ações do header, logo antes de "Voltar ao IS" (ver **Barra de ações
-do header**), com a lua no modo escuro (vai para o claro) e o sol no modo claro (volta ao escuro).
+Um botão de ícone na barra de ações do header, o último do grupo (ver **Barra de ações do header**), com a lua no modo escuro (vai para o claro) e o sol no modo claro (volta ao escuro).
 Os ícones são SVG inline, sem biblioteca externa.
 
 ```html
@@ -1146,13 +1392,16 @@ Teste as telas nos dois modos antes de empacotar, inclusive gráficos, mapas, mo
 - [ ] `PluginRuntimeController` expõe `GET {base_path}/api/runtime-health` → `"ok"`
 - [ ] `AgentPanelController` expõe `GET {base_path}/` retornando `"isp-index"`
 - [ ] Todos os templates começam com `isp-`
+- [ ] `AgentPanelController` expõe `GET {base_path}/support` retornando `"isp-support"`
+- [ ] Todo `isp-*.html` inclui `{base_path}/_is/support-kit.js` no `<head>`
+- [ ] Nenhuma rota própria sob `{base_path}/_is/` (reservado ao IS)
 - [ ] `checksums.sha256` lista todos os templates e arquivos críticos
 - [ ] `allows_own_user_store: false` e `allows_own_datasource: false` no manifest
 - [ ] `requires_host_authentication: true` e `requires_host_authorization: true`
 - [ ] Assets JS/CSS em `classpath:/static/` (sem CDN externo se `local_assets_only: true`)
 - [ ] UI segue a identidade visual do IS — ver checklist de design em **[design.md](design.md)**
 - [ ] Se o app oferece modo claro: cores só em variáveis, escolha aplicada no `<head>`, botão no header e telas testadas nos dois modos (ver **Modo claro e escuro**)
-- [ ] Barra de ações no canto direito do header, na ordem Configurações, Suporte, tema, Voltar ao IS, com ícones e dica (`title` + `aria-label`) (ver **Barra de ações do header**)
+- [ ] Barra de ações no canto direito do header, na ordem Configurações, Suporte, tema, com ícones e dica (`title` + `aria-label`) (ver **Barra de ações do header**)
 - [ ] Botão de Configurações só desenhado para `ADMIN`/`SCICROP` (`th:if`), e as rotas de configuração respondem `403` para os outros papéis
 - [ ] Chamadas a `/api/extensions/internal/**` só no backend, com `IS_HOST_BASE_URL` e o token lido do ambiente
 - [ ] Se o app controla workflows: o `<plugin_id>-workflows.json` que ele precisa está documentado no README do app
