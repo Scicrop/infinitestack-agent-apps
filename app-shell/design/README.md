@@ -10,6 +10,7 @@ evoluir o shell antes de mexer em `../isp-shell.css`.
 | `AppBar.dc.html` | O app bar como componente, com nome, versão, ícone, cor, contexto, busca, status e admin como propriedades |
 | `Rail.dc.html` | O rail como componente |
 | `shell.css` | Estilo das pranchas (só do desenho; os apps usam `../isp-shell.css`) |
+| `is-logo.svg` | Logo do InfiniteStack no app bar (publique como asset, como o `shell.css`) |
 | `canvas.json` | Posição das pranchas no canvas |
 
 Para editar: crie um artefato do tipo Design no Claude, envie estes arquivos para `project/`,

@@ -113,6 +113,8 @@ body.isp-body {
 }
 .isp-back:hover { background: var(--is-s2); color: var(--is-text); }
 .isp-back svg { width: 16px; height: 16px; }
+.isp-back img { height: 18px; width: auto; flex: none; }   /* the IS logo (is-logo.svg) */
+.isp-back .isp-back-label { color: var(--is-text); font-weight: 600; }
 
 .isp-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .isp-logo {

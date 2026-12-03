@@ -11,6 +11,7 @@ Versão do kit: **1.0.0** (no cabeçalho de `isp-shell.css` e `isp-shell.js`).
 |---|---|
 | [`isp-shell.css`](isp-shell.css) | Tokens (escuro e claro), fontes, app bar, rail, barra da página e componentes. Tudo com prefixo `isp-` / `--is-` |
 | [`isp-shell.js`](isp-shell.js) | Comportamento: voltar ao IS, popovers, suporte, `Ctrl K`, tema, rail, status. Sem dependências |
+| [`is-logo.svg`](is-logo.svg) | O logo do InfiniteStack, usado no item Voltar ao IS (o mesmo do front, legível nos dois temas) |
 | [`fonts/`](fonts/) | Inter, Plus Jakarta Sans e JetBrains Mono (latin, variáveis, `woff2`) com as licenças SIL OFL 1.1 |
 | [`exemplo.html`](exemplo.html) | Página de exemplo que abre direto no navegador: o shell completo, o guia (anatomia, estrutura, tokens, regras), os componentes e uma tabela |
 | [`design/`](design/) | Fontes do artefato de design (Design canvas do Claude) com o kit: guia, app bar e rail editáveis |
@@ -19,7 +20,7 @@ Versão do kit: **1.0.0** (no cabeçalho de `isp-shell.css` e `isp-shell.js`).
 
 ```bash
 mkdir -p src/main/resources/static/isp-shell
-cp -r ../infinitestack-agent-apps/app-shell/{isp-shell.css,isp-shell.js,fonts} src/main/resources/static/isp-shell/
+cp -r ../infinitestack-agent-apps/app-shell/{isp-shell.css,isp-shell.js,is-logo.svg,fonts} src/main/resources/static/isp-shell/
 ```
 
 O `step2-stage-package.sh` do app já copia `static/` para dentro do jar; nada muda no `.ispz`.

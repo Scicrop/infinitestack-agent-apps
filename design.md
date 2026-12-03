@@ -97,7 +97,7 @@ Da esquerda para a direita, sempre nesta ordem. Um item que o app não tem **som
 
 | # | Item | Obrigatório? | Regra |
 |---|---|---|---|
-| 1 | **Voltar ao IS** | sim | Link para o *Agent Fleet* do IS (`<origem>/agents/fleet`, montado pelo `isp-shell.js` com `data-isp-back`). Sempre o primeiro item. |
+| 1 | **Voltar ao IS** | sim | Seta + **logo do InfiniteStack** (`isp-shell/is-logo.svg`) + "InfiniteStack". Link para o *Agent Fleet* do IS (`<origem>/agents/fleet`, montado pelo `isp-shell.js` com `data-isp-back`). Sempre o primeiro item. |
 | 2 | **Identidade do app** | sim | Ícone 32px (SVG na cor `--app`, ou a imagem do app), nome (`<h1>`) e `Agent App · v<versão>`. A versão é a do manifesto. |
 | 3 | Contexto de dados | não | De onde o app lê: tabela, projeto, conjunto. Texto curto. |
 | 4 | Busca do app | não | Procura nos objetos do próprio app, não no IS. `Ctrl K` / `⌘K` abre (`data-isp-search`). |

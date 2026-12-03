@@ -1192,7 +1192,7 @@ as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 
 ### Como incluir
 
-1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js` e `fonts/`) para
+1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `is-logo.svg` e `fonts/`) para
    `src/main/resources/static/isp-shell/`. As fontes são referenciadas pelo CSS com caminho
    relativo; nada sai do pacote.
 2. No `<head>` de `isp-index.html`, o kit de suporte do IS com o botão flutuante desligado e o
@@ -1223,7 +1223,7 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 
 | # | Item | Obrigatório | Marcação |
 |---|---|---|---|
-| 1 | Voltar ao IS | sim | `<a class="isp-back" href="#" data-isp-back>` — o JS aponta para `<origem>/agents/fleet` |
+| 1 | Voltar ao IS | sim | `<a class="isp-back" href="#" data-isp-back>` com seta, `<img th:src="@{${pluginAssetsPath} + '/isp-shell/is-logo.svg'}" alt="">` e "InfiniteStack" — o JS aponta para `<origem>/agents/fleet` |
 | 2 | Ícone, nome e versão | sim | `.isp-brand` com `.isp-logo`, `h1.isp-app-name`, `.isp-app-ver` |
 | 3 | Contexto de dados | não | `.isp-context` |
 | 4 | Busca do app | não | `button.isp-search[data-isp-search]` (`Ctrl K`) |
