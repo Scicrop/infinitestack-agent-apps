@@ -71,10 +71,6 @@ body{margin:0}
     </sc-if>
     <button class="ib" title="Modo claro" aria-label="Modo claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
   </div>
-  <span style="width: 1px; height: 24px; background: rgb(255 255 255 / 0.1)" aria-hidden="true"></span>
-
-  <!-- 11 · usuário (o mesmo do IS) -->
-  <button title="Conta no InfiniteStack" aria-label="Conta no InfiniteStack" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: #232a34; color: #dce3f0; font-size: 12px; font-weight: 600; cursor: pointer">{{ initials }}</button>
 
   <!-- popover de suporte -->
   <sc-if value="{{ supportOpen }}" hint-placeholder-val="{{ false }}">
@@ -120,7 +116,6 @@ class Component extends DCLogic {
       statusDetail: p.statusDetail ?? 'há 2 h',
       admin: p.admin ?? true,
       showIsLabel: p.showIsLabel ?? true,
-      initials: 'MS',
       supportOpen: open === 'support',
       notifOpen: open === 'notif',
       supportOn: open === 'support' ? 'on' : '',

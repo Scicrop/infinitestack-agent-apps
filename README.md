@@ -1215,7 +1215,6 @@ as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 |---|---|---|
 | `isAdmin` | `X-IS-Role` é `ADMIN` ou `SCICROP` (ver abaixo) | desenhar o botão de Configurações |
 | `appVersion` | versão do `pom.xml` filtrada no `application.properties` (`app.version=@project.version@`) | `Agent App · v<versão>` |
-| `username` | `X-IS-Username` | iniciais no item Conta (opcional) |
 
 ### Itens do app bar
 
@@ -1234,7 +1233,6 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 | 9 | Configurações | se o app tem | `.isp-ib` com `th:if="${isAdmin}"` |
 | 10 | Idioma | se o app tem mais de um | `.isp-ib[data-isp-pop]` + menu de `menuitemradio` |
 | 11 | Tema | se o app tem modo claro | `.isp-ib.isp-theme[data-isp-theme="<plugin_id>-tema"]` |
-| 12 | Conta | não | `.isp-avatar[data-isp-user]` |
 
 - **Ícone com dica.** Todo botão só de ícone é SVG inline com `title` (a dica) e `aria-label` com o
   mesmo texto. O tema troca a dica conforme o modo.
@@ -1252,7 +1250,6 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 | `data-isp-search` | `Ctrl K` / `⌘K` clica no botão |
 | `data-isp-theme="<chave>"` | alterna o tema, grava em `localStorage[<chave>]` e emite `app-theme` |
 | `data-isp-nav="<tela>"` | item do rail: marca `aria-current` e emite `isp-screen` com `{ screen }` (link com `href` de verdade navega normalmente) |
-| `data-isp-user="<nome>"` | mostra as iniciais |
 | `ISPShell.setScreen(tela)` | marca a tela atual no rail (quando a troca vem do app) |
 | `ISPShell.setStatus(tom, texto, detalhe)` | preenche o status (`ok`, `warn`, `err`, `busy` ou vazio) |
 | `ISPShell.setCount(tela, n)` / `ISPShell.setBadge(id, on)` | contador no item do rail / bolinha num botão |

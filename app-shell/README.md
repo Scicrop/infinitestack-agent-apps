@@ -25,7 +25,7 @@ cp -r ../infinitestack-agent-apps/app-shell/{isp-shell.css,isp-shell.js,is-logo.
 
 O `step2-stage-package.sh` do app já copia `static/` para dentro do jar; nada muda no `.ispz`.
 Depois, siga o README do contrato ("App bar e shell"): `<head>`, `<body class="isp-body">`,
-marcação do app bar copiada de `exemplo.html` e os atributos `isAdmin`, `appVersion` e `username`
+marcação do app bar copiada de `exemplo.html` e os atributos `isAdmin` e `appVersion`
 no controller.
 
 ## Abrir o exemplo

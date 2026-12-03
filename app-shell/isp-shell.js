@@ -12,7 +12,6 @@
  *   data-isp-theme="<key>"   light/dark toggle; the choice is kept in localStorage under <key>
  *   data-isp-nav="<screen>"  rail item; ISPShell.setScreen(screen) marks it as current
  *   data-isp-status          status pill; ISPShell.setStatus(tone, text, detail) fills it
- *   data-isp-user="<name>"   avatar; shows the initials of the name
  *
  * Events: `isp-screen` (detail: { screen }) when a rail item is clicked, `app-theme`
  * (detail: { light }) when the theme changes.
@@ -129,12 +128,6 @@
         isHome: IS_HOME
     };
 
-    function initials(name) {
-        var parts = String(name || '').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
-        if (!parts.length) return '?';
-        return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : (parts[0][1] || ''))).toUpperCase();
-    }
-
     function init() {
         all('[data-isp-back]').forEach(function (a) { a.href = IS_HOME; });
 
@@ -163,12 +156,6 @@
                 ISPShell.setScreen(screen);
                 window.dispatchEvent(new CustomEvent('isp-screen', { detail: { screen: screen } }));
             });
-        });
-
-        all('[data-isp-user]').forEach(function (el) {
-            var name = el.getAttribute('data-isp-user');
-            el.textContent = initials(name);
-            if (name && !el.title) el.title = name;
         });
 
         bindPopovers();

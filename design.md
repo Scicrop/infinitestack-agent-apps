@@ -71,7 +71,7 @@ Escala:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ← IS │ ▣ Nome do App  v1.2.0 │ contexto │   [ Buscar…  Ctrl K ]   │ ● status │ ▷ ? ! ⚙ ◍ ☾ │ MS │  app bar 56px
+│ ← IS │ ▣ Nome do App  v1.2.0 │ contexto │   [ Buscar…  Ctrl K ]   │ ● status │ ▷ ? ! ⚙ ◍ ☾ │  app bar 56px
 ├────┬─────────────────────────────────────────────────────────────────────────┤
 │ ▣  │ Caminho / Tela atual                              [Secundária] [Primária] │  barra da página 48px
 │Tela├──────────────┬─────────────────────────────────────────┬────────────────┤
@@ -108,9 +108,9 @@ Da esquerda para a direita, sempre nesta ordem. Um item que o app não tem **som
 | 9 | **Configurações** | se o app tem | Só desenhado para `ADMIN`/`SCICROP` (decidido no servidor; README, "App bar"). |
 | 10 | Idioma | se o app tem mais de um | Menu com os idiomas do app. |
 | 11 | Tema | se o app tem modo claro | Lua no escuro, sol no claro. |
-| 12 | Conta | não | Iniciais de quem usa (`X-IS-Username`). |
 
-- Itens 1–4 ficam à esquerda/centro; status, ações (6–11) e conta, à direita, separados por divisórias de 1px (`.isp-divider`).
+- Itens 1–4 ficam à esquerda/centro; status e ações (6–11), à direita, separados por divisórias de 1px (`.isp-divider`).
+- **Sem usuário no app bar.** Quem está logado é a mesma pessoa do IS, e o `X-IS-Username` traz o id, não o nome: não mostre conta, avatar nem iniciais.
 - **Ações do shell são botões de ícone com dica** (`.isp-ib`, 34px, SVG 18px em `currentColor`, `title` + `aria-label`).
 - **Nada do app no app bar.** A ação de uma tela (salvar, exportar, executar) vai na barra da página ou no corpo.
 

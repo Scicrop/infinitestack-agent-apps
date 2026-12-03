@@ -130,7 +130,7 @@ Todos os apps seguem o mesmo esqueleto (pacote `com.infinitestack.<app>`):
   barra da página. App bar, nesta ordem: Voltar ao IS (seta + logo do IS, `data-isp-back`, vai ao *Agent Fleet*),
   ícone + nome + versão, e os opcionais contexto, busca, status, vídeos, **Suporte**
   (`ISSupport.open()`, kit com `data-is-support-button="off"`), avisos, **Configurações** (só
-  `ADMIN`/`SCICROP`, decidido no servidor com `th:if` e `403` nas rotas), idioma, tema e conta. Um
+  `ADMIN`/`SCICROP`, decidido no servidor com `th:if` e `403` nas rotas), idioma e tema; sem usuário/avatar. Um
   item ausente some sem deixar buraco; nenhuma ação do app no app bar. Regras: design.md §4,
   README "App bar e shell". Ao mexer no header de um app antigo, leve-o para o shell.
 - **UI:** siga [design.md](design.md): tokens `--is-*` do front do IS (tema escuro por padrão; modo

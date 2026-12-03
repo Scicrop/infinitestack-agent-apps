@@ -155,12 +155,6 @@ body.isp-body {
 
 .isp-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 
-.isp-avatar {
-    width: 32px; height: 32px; border-radius: 50%; border: 0; flex: none; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
-    background: var(--is-s3); color: var(--is-text); font: 600 12px/1 var(--is-sans);
-}
-.isp-avatar:hover { box-shadow: 0 0 0 2px var(--is-line2); }
 
 /* ── Icon button (app bar, map, tables) ──────────────────────────────────────────────────── */
 .isp-ib {
@@ -256,7 +250,7 @@ body.isp-body {
 .isp-btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
 
 /* Visible focus, the same as the IS, on every kit control. */
-.isp-body :is(.isp-btn, .isp-ib, .isp-back, .isp-rail-item, .isp-menu-item, .isp-status, .isp-search, .isp-avatar, .isp-seg button, .isp-tabs button):focus-visible {
+.isp-body :is(.isp-btn, .isp-ib, .isp-back, .isp-rail-item, .isp-menu-item, .isp-status, .isp-search, .isp-seg button, .isp-tabs button):focus-visible {
     outline: none; box-shadow: var(--is-focus);
 }
 
