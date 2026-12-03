@@ -1135,7 +1135,7 @@ padrões em `config/`, e a instância sobrescreve o que muda nela em
 `/opt/infinitestack/etc/data/<plugin_id>.config.json`. Os dados são apontados por referência
 (tabela, mirror, fonte do catálogo, URI de storage) e a credencial só pelo nome, nunca pelo valor.
 Quem edita a instância é um `ADMIN` ou `SCICROP`, pela tela de Configurações do próprio app (ver
-**Barra de ações do header**). A gravação usa revisão, e quem salva sobre uma versão que outra
+**App bar e shell**). A gravação usa revisão, e quem salva sobre uma versão que outra
 pessoa já mudou recebe `409` em vez de sobrescrever.
 
 O `application.properties` continua com o contrato com o host (`infinitestack.plugin.*`,
@@ -1184,68 +1184,75 @@ Commite o `package-layout/` completo (exceto `plugin.jar` e `checksums.sha256`, 
 
 ---
 
-## Barra de ações do header
+## App bar e shell
 
-Todo Agent App tem, no canto direito do `<header>` principal, o mesmo grupo de botões, na mesma
-ordem, visível em todas as telas:
+Todo Agent App usa a mesma moldura: **app bar** no topo, **rail** com as telas à esquerda e
+**barra da página** acima do conteúdo. O kit pronto está em [`app-shell/`](app-shell/) e o desenho,
+as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 
-| # | Botão | Quem vê | O que faz |
-|---|---|---|---|
-| 1 | **Configurações** | só `ADMIN` e `SCICROP` | abre a tela de configurações do próprio app |
-| 2 | **Suporte** | todos | abre um chamado com print e console (`support-kit.js` do IS) |
-| 3 | **Modo claro/escuro** | todos, se o app oferece o modo claro | alterna o tema |
+### Como incluir
 
-- **Ícone com dica, sem texto.** Cada botão é um ícone SVG inline (sem biblioteca externa) com
-  `title`, que é a dica ao passar o mouse, e `aria-label` com o mesmo texto, para leitor de tela. O
-  tema troca a dica conforme o modo ("Modo claro" / "Modo escuro").
-- **Sem "Voltar ao IS".** O app abre em aba nova e a aba do IS continua aberta ao lado (ver
-  [design.md](design.md) §1), então não há link de volta. Um botão que o app não tem (o tema, por
-  exemplo) some sem deixar buraco, e a ordem dos outros não muda.
-- **A bolinha de status** (design.md §4) fica logo à esquerda do grupo, separada por uma divisória
-  vertical de `1px` em `--border`.
-- **Nada além desses três** no grupo. Ação do app vai no corpo da tela, não no header.
-
-### Estrutura
+1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `is-logo.svg` e `fonts/`) para
+   `src/main/resources/static/isp-shell/`. As fontes são referenciadas pelo CSS com caminho
+   relativo; nada sai do pacote.
+2. No `<head>` de `isp-index.html`, o kit de suporte do IS com o botão flutuante desligado e o
+   shell antes do CSS do app:
 
 ```html
-<header>
-    <h1>Nome do App</h1>
-    <span class="spacer"></span>
-    <div id="model-status"><span class="dot ready"></span> Pronto</div>
-    <nav class="header-actions" aria-label="Ações">
-        <button type="button" class="icon-btn" id="btn-config" th:if="${isAdmin}"
-                title="Configurações" aria-label="Configurações">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/>
-                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        </button>
-        <button type="button" class="icon-btn" id="btn-support" data-support-exclude
-                title="Suporte" aria-label="Suporte">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/>
-                <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
-        </button>
-        <button type="button" class="icon-btn theme-btn" id="btn-tema"
-                title="Modo claro" aria-label="Modo claro" aria-pressed="false">
-            <!-- lua e sol: ver "Modo claro e escuro" -->
-        </button>
-    </nav>
-</header>
+<script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" data-is-support-button="off" defer></script>
+<link rel="stylesheet" th:href="@{${pluginAssetsPath} + '/isp-shell/isp-shell.css'}">
+<style>
+    :root { --app: #2dd4bf; --app-ink: #04201c; --app-soft: rgb(45 212 191 / 0.14); }  /* the app color */
+</style>
+<script th:src="@{${pluginAssetsPath} + '/isp-shell/isp-shell.js'}" defer></script>
 ```
 
-```css
-header { display: flex; align-items: center; gap: 12px; }
-header .spacer { flex: 1; }
-.header-actions { display: flex; align-items: center; gap: 4px; padding-left: 12px;
-                  border-left: 1px solid var(--border); }
-.icon-btn { display: inline-flex; align-items: center; justify-content: center;
-            width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px;
-            background: transparent; color: var(--muted); cursor: pointer; text-decoration: none; }
-.icon-btn:hover { color: var(--text); background: var(--surface2); border-color: var(--border); }
-.icon-btn:focus-visible { outline: none; border-color: var(--accent); }
-.icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
-                stroke-linecap: round; stroke-linejoin: round; }
-```
+3. `<body class="isp-body">` com o app bar e, embaixo, `.isp-frame` (rail + telas). Copie a
+   marcação de [`app-shell/exemplo.html`](app-shell/exemplo.html), que abre direto no navegador.
+4. O controller passa ao template o que o app bar mostra:
 
-A dica é o `title` nativo do navegador: não precisa de biblioteca e segue o tema do sistema.
+| Atributo do modelo | De onde vem | Para quê |
+|---|---|---|
+| `isAdmin` | `X-IS-Role` é `ADMIN` ou `SCICROP` (ver abaixo) | desenhar o botão de Configurações |
+| `appVersion` | versão do `pom.xml` filtrada no `application.properties` (`app.version=@project.version@`) | `Agent App · v<versão>` |
+
+### Itens do app bar
+
+Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md](design.md) §4.1):
+
+| # | Item | Obrigatório | Marcação |
+|---|---|---|---|
+| 1 | Voltar ao IS | sim | `<a class="isp-back" href="#" data-isp-back>` com seta, `<img th:src="@{${pluginAssetsPath} + '/isp-shell/is-logo.svg'}" alt="">` e "InfiniteStack" — o JS aponta para `<origem>/agents/fleet` |
+| 2 | Ícone, nome e versão | sim | `.isp-brand` com `.isp-logo`, `h1.isp-app-name`, `.isp-app-ver` |
+| 3 | Contexto de dados | não | `.isp-context` |
+| 4 | Busca do app | não | `button.isp-search[data-isp-search]` (`Ctrl K`) |
+| 5 | Status | não | `.isp-status[data-isp-status]` + `ISPShell.setStatus(tom, texto, detalhe)` |
+| 6 | Vídeos de ajuda | não | `.isp-ib` |
+| 7 | Suporte | sim | `.isp-ib[data-isp-support][data-support-exclude]` (ou `data-isp-pop` para um menu) |
+| 8 | Avisos | não | `.isp-ib[data-isp-pop]` + `.isp-badge-dot` |
+| 9 | Configurações | se o app tem | `.isp-ib` com `th:if="${isAdmin}"` |
+| 10 | Idioma | se o app tem mais de um | `.isp-ib[data-isp-pop]` + menu de `menuitemradio` |
+| 11 | Tema | se o app tem modo claro | `.isp-ib.isp-theme[data-isp-theme="<plugin_id>-tema"]` |
+
+- **Ícone com dica.** Todo botão só de ícone é SVG inline com `title` (a dica) e `aria-label` com o
+  mesmo texto. O tema troca a dica conforme o modo.
+- **Nada do app no app bar.** A ação de uma tela vai na barra da página (`.isp-pagebar`) ou no corpo.
+- **Voltar ao IS** navega na mesma aba para o *Agent Fleet* da instância (mesma origem do app,
+  que é servido em `/api/plugins/<id>/`).
+
+### API do `isp-shell.js`
+
+| Atributo / função | O que faz |
+|---|---|
+| `data-isp-back` | aponta o link para o *Agent Fleet* do IS |
+| `data-isp-pop="<id>"` | abre e fecha o popover `#<id>`; fecha com clique fora e `Esc` |
+| `data-isp-support` | chama `ISSupport.open()` (o kit pode faltar numa versão antiga do IS: nada acontece) |
+| `data-isp-search` | `Ctrl K` / `⌘K` clica no botão |
+| `data-isp-theme="<chave>"` | alterna o tema, grava em `localStorage[<chave>]` e emite `app-theme` |
+| `data-isp-nav="<tela>"` | item do rail: marca `aria-current` e emite `isp-screen` com `{ screen }` (link com `href` de verdade navega normalmente) |
+| `ISPShell.setScreen(tela)` | marca a tela atual no rail (quando a troca vem do app) |
+| `ISPShell.setStatus(tom, texto, detalhe)` | preenche o status (`ok`, `warn`, `err`, `busy` ou vazio) |
+| `ISPShell.setCount(tela, n)` / `ISPShell.setBadge(id, on)` | contador no item do rail / bolinha num botão |
 
 ### Configurações: só admin, decidido no servidor
 
@@ -1287,27 +1294,23 @@ com revisão e `409` quando outra pessoa salvou antes.
 ### Suporte
 
 O kit, as rotas `_is/` e a página `isp-support.html` estão em
-[Suporte: kit e `isp-support.html`](#suporte-kit-e-isp-supporthtml). Com a barra de ações, o app
-inclui o kit no `<head>` com o botão flutuante desligado, porque o botão fica na barra:
+[Suporte: kit e `isp-support.html`](#suporte-kit-e-isp-supporthtml). Com o shell, o app inclui o
+kit no `<head>` com o botão flutuante desligado, porque o botão fica no app bar:
 
 ```html
 <script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" data-is-support-button="off" defer></script>
 ```
 
-```javascript
-// The support kit may be absent on an IS version without it: the button then does nothing.
-document.getElementById('btn-support').onclick = () => { if (window.ISSupport) window.ISSupport.open(); };
-```
-
-O `data-support-exclude` no botão tira ele do print do chamado. App sem a barra de ações mantém o
-botão flutuante do kit.
+O botão com `data-isp-support` chama `ISSupport.open()` (o `isp-shell.js` faz isso). O
+`data-support-exclude` no botão tira ele do print do chamado. App que ainda não tem o shell mantém
+o botão flutuante do kit.
 
 ---
 
 ## Modo claro e escuro
 
 O tema **escuro é o padrão** (ver [design.md](design.md) §1). O app pode oferecer um **modo claro**
-como opção de quem usa, por um botão no header. A escolha fica no navegador de cada pessoa
+como opção de quem usa, pelo botão de tema do app bar. A escolha fica no navegador de cada pessoa
 (`localStorage`); nada vai para o servidor.
 
 ### 1. Cores só em variáveis
@@ -1319,24 +1322,27 @@ superfície ou texto: se repetir, aquele ponto não muda de modo.
 ```css
 :root {
     color-scheme: dark;
-    --bg: #0d0d0d;
-    --surface: #161616;
-    --surface2: #1e1e1e;
-    --border: #2a2a2a;
-    --text: #e8e8e8;
-    --muted: #6b6b6b;
+    --is-bg: #0d141d;
+    --is-s1: #151c25;
+    --is-s2: #192029;
+    --is-text: #dce3f0;
+    --is-muted: #98a1b0;
+    /* ... */
 }
 
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #f4f4f5;
-    --surface: #ffffff;
-    --surface2: #ececef;
-    --border: #e4e4e7;
-    --text: #18181b;
-    --muted: #6b6b74;
+    --is-bg: #f7f9fc;
+    --is-s1: #ffffff;
+    --is-s2: #f1f4f9;
+    --is-text: #111827;
+    --is-muted: #5b6472;
+    /* ... */
 }
 ```
+
+Os valores dos dois modos já estão no `isp-shell.css` (os mesmos do front do IS); o CSS do app só
+usa as variáveis. Lista completa em [design.md](design.md) §2.
 
 - **Troque só o que é fundo.** Superfícies, texto, bordas, linhas de grade e os tons de fundo de
   mensagens (erro, aviso, sucesso, informação) mudam. Cores que **significam** algo (escala de
@@ -1367,48 +1373,20 @@ O script não tem `[[` nem `]]`, que o Thymeleaf interpretaria.
 
 ### 3. O botão
 
-Um botão de ícone na barra de ações do header, o último do grupo (ver **Barra de ações do header**), com a lua no modo escuro (vai para o claro) e o sol no modo claro (volta ao escuro).
-Os ícones são SVG inline, sem biblioteca externa.
+O botão de tema do app bar (item 11, o último das ações), com a lua no modo escuro (vai para o
+claro) e o sol no modo claro (volta ao escuro). O `isp-shell.js` alterna o atributo, grava a
+escolha e emite o evento `app-theme` (`detail: { light }`); a chave é a mesma do script do `<head>`.
 
 ```html
-<button type="button" class="icon-btn theme-btn" id="btn-tema" title="Modo claro" aria-label="Modo claro" aria-pressed="false">
-    <svg viewBox="0 0 24 24" class="theme-moon"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg>
-    <svg viewBox="0 0 24 24" class="theme-sun"><circle cx="12" cy="12" r="4"/>
+<button type="button" class="isp-ib isp-theme" data-isp-theme="meu-agent-tema" title="Modo claro" aria-label="Modo claro">
+    <svg class="isp-i isp-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    <svg class="isp-i isp-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/>
         <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
 </button>
 ```
 
-```css
-.theme-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
-.theme-btn .theme-sun { display: none; }
-:root[data-theme="light"] .theme-btn .theme-sun { display: block; }
-:root[data-theme="light"] .theme-btn .theme-moon { display: none; }
-```
-
-```javascript
-// Light or dark mode: the attribute on <html> swaps the CSS variables; the choice stays in the browser.
-(function () {
-    const KEY = 'meu-agent-tema';
-    const root = document.documentElement;
-    const light = () => root.getAttribute('data-theme') === 'light';
-    document.addEventListener('DOMContentLoaded', () => {
-        const button = document.getElementById('btn-tema');
-        const show = () => {
-            button.setAttribute('aria-pressed', light() ? 'true' : 'false');
-            button.title = light() ? 'Modo escuro' : 'Modo claro';
-            button.setAttribute('aria-label', button.title);
-        };
-        button.addEventListener('click', () => {
-            const toLight = !light();
-            if (toLight) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
-            try { localStorage.setItem(KEY, toLight ? 'light' : 'dark'); } catch (e) { /* no storage */ }
-            show();
-            window.dispatchEvent(new CustomEvent('app-theme', { detail: { light: toLight } }));
-        });
-        show();
-    });
-})();
-```
+As dicas são "Modo claro" e "Modo escuro"; para outro idioma, passe `data-label-light` e
+`data-label-dark` no botão.
 
 ### 4. O que não muda sozinho
 
@@ -1442,8 +1420,8 @@ Teste as telas nos dois modos antes de empacotar, inclusive gráficos, mapas, mo
 - [ ] `requires_host_authentication: true` e `requires_host_authorization: true`
 - [ ] Assets JS/CSS em `classpath:/static/` (sem CDN externo se `local_assets_only: true`)
 - [ ] UI segue a identidade visual do IS — ver checklist de design em **[design.md](design.md)**
-- [ ] Se o app oferece modo claro: cores só em variáveis, escolha aplicada no `<head>`, botão no header e telas testadas nos dois modos (ver **Modo claro e escuro**)
-- [ ] Barra de ações no canto direito do header, na ordem Configurações, Suporte, tema, com ícones e dica (`title` + `aria-label`) (ver **Barra de ações do header**)
+- [ ] Se o app oferece modo claro: cores só em variáveis, escolha aplicada no `<head>`, botão de tema no app bar e telas testadas nos dois modos (ver **Modo claro e escuro**)
+- [ ] Shell do [`app-shell/`](app-shell/) em `static/isp-shell/`: app bar com Voltar ao IS, ícone + nome + versão e Suporte; Configurações só para admin; opcionais na ordem de design.md §4.1; ícones com dica (`title` + `aria-label`) (ver **App bar e shell**)
 - [ ] Botão de Configurações só desenhado para `ADMIN`/`SCICROP` (`th:if`), e as rotas de configuração respondem `403` para os outros papéis
 - [ ] Chamadas a `/api/extensions/internal/**` só no backend, com `IS_HOST_BASE_URL` e o token lido do ambiente
 - [ ] Se o app controla workflows: o `<plugin_id>-workflows.json` que ele precisa está documentado no README do app

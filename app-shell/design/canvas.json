@@ -1,0 +1,9 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-03T16:00:00Z"},"title":"Kit do Agent App","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":1760,"title":"Kit do Agent App","expand":"fill"},
+"AppBar.dc.html":{"x":1520,"y":0,"w":1440,"h":56,"title":"Componente · AppBar","is_interactive":true},
+"Rail.dc.html":{"x":1520,"y":176,"w":80,"h":844,"title":"Componente · Rail"}
+},
+"order":["Main.dc.html","AppBar.dc.html","Rail.dc.html"],
+"notes":{},
+"designSystems":[]}
