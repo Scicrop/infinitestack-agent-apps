@@ -16,7 +16,11 @@ Um **Agent App** é um Spring Boot 3.3.2 (Java 17, Tomcat embarcado, Thymeleaf,
 (`app/plugin.jar`) ou como executável nativo GraalVM (`app/plugin`, `"runtime": "native"`,
 back#1369). Um app também pode ser Python/ASGI rodado com uvicorn (`"runtime": "python"`,
 back#1416; exemplo `python-demo-app/`). Não há código compartilhado entre apps: o esqueleto (`config/`, `controller/`,
-`repository/`, `service/`, `scripts/`, `package-layout/`) é repetido em cada um.
+`repository/`, `service/`, `scripts/`, `package-layout/`) é repetido em cada um. A **moldura da tela**
+também é copiada, não importada: o kit [`app-shell/`](app-shell/) (`isp-shell.css`, `isp-shell.js`,
+fontes) vai para `static/isp-shell/` de cada app e é servido pelo próprio app em
+`{base_path}/assets/isp-shell/`. Atualizar o kit não muda os apps instalados: cada app leva a versão
+nova na próxima release (a versão do kit fica no cabeçalho dos dois arquivos).
 
 | App | Responsabilidade | Lê / grava | Fala com o host |
 |---|---|---|---|

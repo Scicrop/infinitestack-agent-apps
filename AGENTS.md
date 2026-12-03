@@ -17,8 +17,9 @@ Aqui ficam toda a definição de um Agent App e a forma de montá-lo:
 
 | Arquivo | O que define |
 |---|---|
-| [README.md](README.md) | Contrato técnico: estrutura, `pom.xml`, manifesto, permissões, env vars, classes obrigatórias, banco, templates, suporte, build, `.ispz`, CLI, portas internas, barra de ações, modo claro, checklist |
-| [design.md](design.md) | Identidade visual e UX (tokens, layout, componentes, tabelas, navegação) |
+| [README.md](README.md) | Contrato técnico: estrutura, `pom.xml`, manifesto, permissões, env vars, classes obrigatórias, banco, templates, suporte, build, `.ispz`, CLI, portas internas, app bar e shell, modo claro, checklist |
+| [design.md](design.md) | Identidade visual e UX (shell, tokens, componentes, tabelas, navegação) |
+| [`app-shell/`](app-shell/) | Kit da moldura comum que todo app copia: `isp-shell.css`, `isp-shell.js`, fontes, `exemplo.html` e as fontes do artefato de design (`app-shell/design/`) |
 | [AGENT_APPS_CONFIG.md](AGENT_APPS_CONFIG.md) | Configuração própria do app em JSON + JSON Schema, sobrescrita por instância e tela de Configurações |
 | [AGENT_APPS_WORKFLOWS_COMMUNICATION.md](AGENT_APPS_WORKFLOWS_COMMUNICATION.md) | Disparar, acompanhar e parar workflows do IS pela porta interna (back#1280) |
 | [HOW_TO_CREATE_GRAALVM_AGENT_APPS.md](HOW_TO_CREATE_GRAALVM_AGENT_APPS.md) | App novo como executável nativo GraalVM (back#1369) |
@@ -124,25 +125,28 @@ Todos os apps seguem o mesmo esqueleto (pacote `com.infinitestack.<app>`):
   validado por schema, com padrões no pacote e sobrescrita por instância em
   `/opt/infinitestack/etc/data/<plugin_id>.config.json`. Dado por referência, credencial só pelo
   nome. `application.properties` fica só com o contrato com o host.
-- **Barra de ações do header:** no canto direito do `<header>` de `isp-index.html`, botões de
-  ícone com dica, nesta ordem: Configurações (só `ADMIN`/`SCICROP`, decidido no servidor com
-  `th:if` e `403` nas rotas), Suporte (`ISSupport.open()`, kit com `data-is-support-button="off"`)
-  e tema (se o app tem o modo claro). Sem "Voltar ao IS": o app abre em aba nova. Ao mexer no
-  header de um app, leve-o para a barra (README, "Barra de ações do header").
-- **UI:** siga [design.md](design.md): tema escuro por padrão com os tokens de `:root` (modo claro
-  opcional, README "Modo claro e escuro": cores só em variáveis, escolha no `localStorage` aplicada
-  no `<head>`, gráficos lendo as variáveis; valide os dois modos), system font, header + sidebar
-  320px + conteúdo, `body` travado em `100vh` com scroll só nos painéis, botão primário verde
-  (`--accent`), spinner CSS e bolinha de status para estados longos, texto em pt-BR. Para uma tela
-  nova, copie a estrutura do `recomendador-manejo` (formulário → resultado) ou do `satellite-hub`
-  (mapa/visualização).
+- **App bar e shell:** todo app usa o kit [`app-shell/`](app-shell/) copiado para
+  `static/isp-shell/` (`isp-shell.css`, `isp-shell.js`, `fonts/`): app bar, rail com as telas e
+  barra da página. App bar, nesta ordem: Voltar ao IS (`data-isp-back`, vai ao *Agent Fleet*),
+  ícone + nome + versão, e os opcionais contexto, busca, status, vídeos, **Suporte**
+  (`ISSupport.open()`, kit com `data-is-support-button="off"`), avisos, **Configurações** (só
+  `ADMIN`/`SCICROP`, decidido no servidor com `th:if` e `403` nas rotas), idioma, tema e conta. Um
+  item ausente some sem deixar buraco; nenhuma ação do app no app bar. Regras: design.md §4,
+  README "App bar e shell". Ao mexer no header de um app antigo, leve-o para o shell.
+- **UI:** siga [design.md](design.md): tokens `--is-*` do front do IS (tema escuro por padrão; modo
+  claro opcional, README "Modo claro e escuro": cores só em variáveis, escolha no `localStorage`
+  aplicada no `<head>`, gráficos lendo as variáveis; valide os dois modos), uma cor por app
+  (`--app`) só no ícone, na ação principal e na seleção, Inter / Plus Jakarta Sans / JetBrains Mono
+  embarcadas pelo kit, `body.isp-body` travado em `100vh` com scroll só nos painéis, ícones SVG
+  com dica e sem emoji, `.isp-spinner` e o status do app bar para estados longos. Para uma tela
+  nova, parta de `app-shell/exemplo.html`.
 - **Tabelas:** toda tabela de dados ordena (toda coluna; asc → desc → original; vazios no fim) e
   pagina (25 por padrão; 10/25/50/100), igual ao `BaseTable` do front. Lista grande pagina no
   servidor (`page`/`size`/`sort`/`dir` → `{ items, total }`). Regras: design.md, "Tabelas:
   ordenação e paginação".
-- **Idiomas (i18n):** para traduzir, siga o modelo do `satellite-hub` (pt/en/fr:
-  `static/app/i18n.js` na tela, `i18n/messages*.properties` + `Accept-Language` no backend, testes
-  que cobram paridade dos dicionários).
+- **Idiomas (i18n):** um dicionário por idioma na tela (`static/app/i18n.js`, por exemplo) e
+  `i18n/messages*.properties` + `Accept-Language` no backend, com testes que cobram paridade dos
+  dicionários. O idioma entra no app bar como o item Idioma.
 - **Autorização:** o app não autentica; confia nos cabeçalhos do proxy (`X-IS-Principal-Type`,
   `X-IS-User-Id`, `X-IS-Username`, `X-IS-Role`). Admin é `ADMIN` ou `SCICROP`. Rotas que aceitam
   token de serviço exigem `"accepts_service_tokens": true` no manifesto e checagem de

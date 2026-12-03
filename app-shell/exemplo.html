@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu App — exemplo do shell</title>
+    <!-- Apply the saved theme before the first paint (README, "Modo claro e escuro"). -->
+    <script>
+        try { if (localStorage.getItem('meu-app-tema') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { /* no storage */ }
+    </script>
+    <!-- In a real app: th:href="@{${pluginAssetsPath} + '/isp-shell/isp-shell.css'}" -->
+    <link rel="stylesheet" href="isp-shell.css">
+    <style>
+        /* The app's own color: the only thing each app chooses in the shell. */
+        :root { --app: #2dd4bf; --app-ink: #04201c; --app-soft: rgb(45 212 191 / 0.14); }
+
+        /* Page content of this example (the kit guide). */
+        .doc { max-width: 1180px; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 40px; }
+        .doc h1 { font-family: var(--is-display); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+        .doc h2 { font-family: var(--is-display); font-size: 18px; font-weight: 700; margin: 0 0 14px; }
+        .doc .lead { font-size: 15px; line-height: 1.6; color: var(--is-text2); max-width: 760px; margin: 8px 0 0; }
+        .grid { display: grid; gap: 12px 28px; }
+        .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        @media (max-width: 900px) { .g2, .g3, .g6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none;
+             border-radius: 50%; background: var(--is-blue); color: #fff; font-size: 11px; font-weight: 700; }
+        .legend { display: flex; gap: 10px; }
+        .legend small { display: block; color: var(--is-muted); font-size: 12px; }
+        .sw { height: 52px; border-radius: 8px; border: 1px solid var(--is-line2); }
+        .sw-name { font-size: 12px; font-weight: 600; margin-top: 6px; }
+        .sw-val { font-family: var(--is-mono); font-size: 11px; color: var(--is-muted); }
+        .box { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .scheme { height: 340px; border: 1px solid var(--is-line2); border-radius: 12px; overflow: hidden;
+                  display: grid; grid-template-rows: 40px 1fr; font-size: 11px; color: var(--is-text2); }
+        .scheme .cell { display: flex; align-items: center; padding: 0 12px; min-height: 0; }
+        .rules p { margin: 0; color: var(--is-text2); line-height: 1.55; }
+        .rules b { color: var(--is-text); }
+    </style>
+</head>
+<body class="isp-body">
+
+<!-- ═══ App bar ═══════════════════════════════════════════════════════════════════════════ -->
+<header class="isp-appbar">
+    <a class="isp-back" href="#" data-isp-back title="Voltar ao InfiniteStack" aria-label="Voltar ao InfiniteStack">
+        <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        <span class="isp-back-label">InfiniteStack</span>
+    </a>
+    <span class="isp-divider" aria-hidden="true"></span>
+
+    <div class="isp-brand">
+        <span class="isp-logo" aria-hidden="true">
+            <svg class="isp-i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </span>
+        <div class="isp-brand-text">
+            <h1 class="isp-app-name">Meu App</h1>
+            <span class="isp-app-ver">Agent App · v1.0.0</span>
+        </div>
+    </div>
+    <span class="isp-context" title="Fonte de dados do app">
+        <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        tabela_exemplo · 120 registros
+    </span>
+
+    <span class="isp-spacer"></span>
+    <button type="button" class="isp-search" data-isp-search onclick="document.getElementById('demo-filter').focus()">
+        <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Buscar no app</span><kbd class="isp-kbd">Ctrl K</kbd>
+    </button>
+    <span class="isp-spacer"></span>
+
+    <button type="button" class="isp-status" data-isp-status title="Ver processamento">
+        <span class="isp-dot ok"></span><span class="isp-status-text">Dados em dia</span><span class="isp-status-detail">há 2 h</span>
+    </button>
+    <span class="isp-divider" aria-hidden="true"></span>
+
+    <nav class="isp-actions" aria-label="Ações do app">
+        <button type="button" class="isp-ib" title="Vídeos de ajuda" aria-label="Vídeos de ajuda">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>
+        </button>
+        <button type="button" class="isp-ib" id="btn-support" data-isp-pop="pop-support" data-support-exclude title="Suporte" aria-label="Suporte">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>
+        </button>
+        <button type="button" class="isp-ib" id="btn-notices" data-isp-pop="pop-notices" title="Avisos do app" aria-label="Avisos do app">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="isp-badge-dot"></span>
+        </button>
+        <!-- Only drawn for ADMIN/SCICROP: th:if="${isAdmin}" -->
+        <button type="button" class="isp-ib" data-isp-nav="settings" title="Configurações do app" aria-label="Configurações do app">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button type="button" class="isp-ib" data-isp-pop="pop-lang" title="Idioma" aria-label="Idioma">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <button type="button" class="isp-ib isp-theme" data-isp-theme="meu-app-tema" title="Modo claro" aria-label="Modo claro">
+            <svg class="isp-i isp-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="isp-i isp-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+    </nav>
+    <span class="isp-divider" aria-hidden="true"></span>
+    <a class="isp-avatar" href="#" data-isp-user="Maria Souza" aria-label="Conta no InfiniteStack"></a>
+
+    <!-- Popovers -->
+    <div class="isp-pop" id="pop-support" role="menu" aria-label="Suporte" style="top: 52px; right: 120px; width: 320px">
+        <div class="isp-pop-head"><b>Precisa de ajuda com o Meu App?</b><span>O chamado vai com print da tela, console e versão do app.</span></div>
+        <button type="button" class="isp-menu-item" role="menuitem" data-isp-support>
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Abrir chamado<small>A equipe responde no IS, em Meus chamados</small></span>
+        </button>
+        <a class="isp-menu-item" role="menuitem" href="#docs">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Documentação do app<small>Como usar cada tela</small></span>
+        </a>
+        <div class="isp-pop-foot isp-mono">Meu App v1.0.0</div>
+    </div>
+    <div class="isp-pop" id="pop-notices" role="menu" aria-label="Avisos do app" style="top: 52px; right: 84px; width: 340px">
+        <div class="isp-pop-head"><b>Avisos</b></div>
+        <div class="isp-menu-item"><span class="isp-dot warn" style="margin-top: 6px"></span><span>2 registros falharam na última carga<small>há 40 min</small></span></div>
+        <div class="isp-menu-item"><span class="isp-dot ok" style="margin-top: 6px"></span><span>Carga concluída<small>há 2 h</small></span></div>
+    </div>
+    <div class="isp-pop" id="pop-lang" role="menu" aria-label="Idioma" style="top: 52px; right: 92px; width: 200px">
+        <button type="button" class="isp-menu-item" role="menuitemradio" aria-checked="true">Português</button>
+        <button type="button" class="isp-menu-item" role="menuitemradio" aria-checked="false">English</button>
+        <button type="button" class="isp-menu-item" role="menuitemradio" aria-checked="false">Français</button>
+    </div>
+</header>
+
+<div class="isp-frame">
+    <!-- ═══ Rail ══════════════════════════════════════════════════════════════════════════ -->
+    <nav class="isp-rail" aria-label="Telas do app">
+        <a class="isp-rail-item" href="#" data-isp-nav="guide" aria-current="page">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>Guia</span>
+        </a>
+        <a class="isp-rail-item" href="#" data-isp-nav="components">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            <span>Compo-<br>nentes</span>
+        </a>
+        <a class="isp-rail-item" href="#" data-isp-nav="table">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <span>Tabela</span><span class="isp-count">3</span>
+        </a>
+        <span class="isp-spacer"></span>
+        <a class="isp-rail-item isp-rail-secondary" href="#docs">
+            <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Docs</span>
+        </a>
+    </nav>
+
+    <!-- ═══ Tela: Guia ════════════════════════════════════════════════════════════════════ -->
+    <section class="isp-screen" id="screen-guide" aria-label="Guia">
+        <div class="isp-pagebar">
+            <nav class="isp-crumbs" aria-label="Caminho"><a href="#">Meu App</a><span aria-hidden="true">/</span><span aria-current="page">Guia do shell</span></nav>
+            <span class="isp-spacer"></span>
+            <button type="button" class="isp-btn isp-btn-sm">Secundária</button>
+            <button type="button" class="isp-btn isp-btn-primary isp-btn-sm">Ação principal</button>
+        </div>
+        <div class="isp-scroll"><div class="doc">
+            <header>
+                <p class="isp-eyebrow">Kit do Agent App</p>
+                <h1>Uma moldura para todos os apps do IS</h1>
+                <p class="lead">O shell (app bar, rail e barra da página) é igual em todo Agent App e usa os tokens do front do IS. Cada app escolhe só o nome, o ícone e uma cor. O corpo de cada tela é do app, montado com os componentes do kit.</p>
+            </header>
+
+            <section>
+                <h2>1 · Anatomia do app bar</h2>
+                <div class="grid g3">
+                    <div class="legend"><span class="n">1</span><div><b>Voltar ao IS</b><small>Leva ao Agent Fleet do IS. Sempre o primeiro item.</small></div></div>
+                    <div class="legend"><span class="n">2</span><div><b>Identidade do app</b><small>Ícone 32 px na cor do app, nome e versão do pacote.</small></div></div>
+                    <div class="legend"><span class="n">3</span><div><b>Contexto de dados</b><small>De onde o app lê. Opcional.</small></div></div>
+                    <div class="legend"><span class="n">4</span><div><b>Busca do app</b><small>Ctrl K. Procura nos objetos do app, não no IS. Opcional.</small></div></div>
+                    <div class="legend"><span class="n">5</span><div><b>Status</b><small>Bolinha ok / atenção / erro + frase curta. Opcional.</small></div></div>
+                    <div class="legend"><span class="n">6</span><div><b>Vídeos de ajuda</b><small>Só se o app tem vídeos. Opcional.</small></div></div>
+                    <div class="legend"><span class="n">7</span><div><b>Suporte</b><small>Chamado com print e console (kit do IS). Obrigatório.</small></div></div>
+                    <div class="legend"><span class="n">8</span><div><b>Avisos</b><small>Eventos do próprio app. Opcional.</small></div></div>
+                    <div class="legend"><span class="n">9</span><div><b>Configurações</b><small>Só ADMIN e SCICROP, decidido no servidor.</small></div></div>
+                    <div class="legend"><span class="n">10</span><div><b>Idioma</b><small>Só se o app tem mais de um idioma.</small></div></div>
+                    <div class="legend"><span class="n">11</span><div><b>Tema</b><small>Só se o app tem o modo claro.</small></div></div>
+                    <div class="legend"><span class="n">12</span><div><b>Conta</b><small>Iniciais de quem usa (X-IS-Username). Opcional.</small></div></div>
+                </div>
+            </section>
+
+            <section>
+                <h2>2 · Estrutura da tela</h2>
+                <div class="scheme" role="img" aria-label="Esquema: app bar no topo; rail à esquerda; barra da página; painel, conteúdo e inspetor">
+                    <div class="cell" style="background: var(--is-s0); border-bottom: 1px solid var(--is-line)">App bar · 56 px</div>
+                    <div style="display: grid; grid-template-columns: 64px 1fr">
+                        <div class="cell" style="background: var(--is-s0); border-right: 1px solid var(--is-line); justify-content: center; writing-mode: vertical-rl">Rail · 80 px</div>
+                        <div style="display: grid; grid-template-rows: 36px 1fr 40px">
+                            <div class="cell" style="border-bottom: 1px solid var(--is-line)">Barra da página · 48 px · caminho + ações da tela</div>
+                            <div style="display: grid; grid-template-columns: 170px 1fr 190px">
+                                <div class="cell" style="background: var(--is-s1); border-right: 1px solid var(--is-line)">Painel · ~300 px (opcional)</div>
+                                <div class="cell">Conteúdo</div>
+                                <div class="cell" style="background: var(--is-s1); border-left: 1px solid var(--is-line)">Inspetor · ~340 px (opcional)</div>
+                            </div>
+                            <div class="cell" style="background: var(--is-s0); border-top: 1px solid var(--is-line)">Faixa inferior (opcional)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2>3 · Tokens</h2>
+                <div class="grid g6">
+                    <div><div class="sw" style="background: var(--is-bg)"></div><div class="sw-name">Fundo</div><div class="sw-val">--is-bg</div></div>
+                    <div><div class="sw" style="background: var(--is-s0)"></div><div class="sw-name">Superfície 0</div><div class="sw-val">--is-s0 · app bar, rail</div></div>
+                    <div><div class="sw" style="background: var(--is-s1)"></div><div class="sw-name">Superfície 1</div><div class="sw-val">--is-s1 · painéis</div></div>
+                    <div><div class="sw" style="background: var(--is-s2)"></div><div class="sw-name">Superfície 2</div><div class="sw-val">--is-s2 · campos</div></div>
+                    <div><div class="sw" style="background: var(--is-s3)"></div><div class="sw-name">Superfície 3</div><div class="sw-val">--is-s3 · chips</div></div>
+                    <div><div class="sw" style="background: var(--is-text)"></div><div class="sw-name">Texto</div><div class="sw-val">--is-text</div></div>
+                    <div><div class="sw" style="background: var(--is-muted)"></div><div class="sw-name">Texto fraco</div><div class="sw-val">--is-muted</div></div>
+                    <div><div class="sw" style="background: var(--is-blue)"></div><div class="sw-name">Azul do IS</div><div class="sw-val">--is-blue · foco, links</div></div>
+                    <div><div class="sw" style="background: var(--app)"></div><div class="sw-name">Cor do app</div><div class="sw-val">--app · uma por app</div></div>
+                    <div><div class="sw" style="background: var(--is-ok)"></div><div class="sw-name">Sucesso</div><div class="sw-val">--is-ok</div></div>
+                    <div><div class="sw" style="background: var(--is-warn)"></div><div class="sw-name">Atenção</div><div class="sw-val">--is-warn</div></div>
+                    <div><div class="sw" style="background: var(--is-err)"></div><div class="sw-name">Erro</div><div class="sw-val">--is-err</div></div>
+                </div>
+                <div class="grid g3" style="margin-top: 16px">
+                    <div class="isp-card box"><div style="font-family: var(--is-display); font-size: 20px; font-weight: 700">Título · Plus Jakarta Sans</div><span class="isp-muted">Títulos de tela e de seção</span></div>
+                    <div class="isp-card box"><div>Corpo 13 · Inter</div><span class="isp-muted">Rótulo 12 · --is-muted</span></div>
+                    <div class="isp-card box"><div class="isp-num" style="font-size: 18px; font-weight: 600">0,71 · 48,2</div><span class="isp-muted">Números em JetBrains Mono</span></div>
+                </div>
+            </section>
+
+            <section class="rules">
+                <h2>4 · Regras</h2>
+                <div class="grid g2">
+                    <p><b>Cor do app com parcimônia.</b> Ícone, ação principal, item ativo do rail e seleção. Foco e links usam o azul do IS.</p>
+                    <p><b>Nenhuma ação do app no app bar.</b> Ela vai na barra da página ou no corpo da tela.</p>
+                    <p><b>Telas no rail, não em abas no topo.</b> Abas só dentro de uma tela.</p>
+                    <p><b>Cores com significado são fixas.</b> Status, categorias e escalas não mudam com o tema nem com o app.</p>
+                    <p><b>Tabelas ordenam e paginam</b> como o BaseTable do IS: 25 por página, seta na coluna ativa.</p>
+                    <p><b>Tudo embarcado.</b> Fontes, ícones e CSS vão dentro do pacote; nada de CDN.</p>
+                </div>
+            </section>
+        </div></div>
+    </section>
+
+    <!-- ═══ Tela: Componentes ═════════════════════════════════════════════════════════════ -->
+    <section class="isp-screen" id="screen-components" aria-label="Componentes" hidden>
+        <div class="isp-pagebar"><h2 class="isp-page-title">Componentes</h2></div>
+        <div class="isp-scroll"><div class="doc">
+            <div class="grid g3">
+                <div class="isp-card box">
+                    <p class="isp-eyebrow">Botões</p>
+                    <div class="row">
+                        <button type="button" class="isp-btn isp-btn-primary">Ação principal</button>
+                        <button type="button" class="isp-btn">Secundária</button>
+                        <button type="button" class="isp-btn isp-btn-ghost">Discreta</button>
+                        <button type="button" class="isp-btn isp-btn-danger">Excluir</button>
+                    </div>
+                    <div class="row"><button type="button" class="isp-ib" title="Atualizar" aria-label="Atualizar"><svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button><span class="isp-muted">Ícone 34 px, com title e aria-label</span></div>
+                </div>
+                <div class="isp-card box">
+                    <p class="isp-eyebrow">Status e chips</p>
+                    <div class="row"><span class="isp-chip ok">Concluído</span><span class="isp-chip warn">Atenção</span><span class="isp-chip err">Falhou</span><span class="isp-chip info">Na fila</span><span class="isp-chip">Rascunho</span></div>
+                    <div class="row"><span class="isp-dot ok"></span>Em dia <span class="isp-dot warn"></span>Atenção <span class="isp-dot err"></span>Erro <span class="isp-dot busy"></span>Rodando</div>
+                </div>
+                <div class="isp-card box">
+                    <p class="isp-eyebrow">Seleção</p>
+                    <div class="isp-seg" role="group" aria-label="Período"><button type="button" aria-pressed="true">Dia</button><button type="button" aria-pressed="false">Semana</button><button type="button" aria-pressed="false">Mês</button></div>
+                    <div class="isp-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Execuções</button><button type="button" role="tab" aria-selected="false">Falhas</button></div>
+                </div>
+                <div class="isp-card box">
+                    <p class="isp-eyebrow">Campos</p>
+                    <div><label class="isp-label" for="c-nome">Nome</label><input class="isp-input" id="c-nome" value="Exemplo"></div>
+                    <div><label class="isp-label" for="c-expr">Expressão</label><input class="isp-input isp-mono" id="c-expr" value="(a - b) / (a + b)"></div>
+                </div>
+                <div class="isp-card box">
+                    <p class="isp-eyebrow">Métricas</p>
+                    <div class="grid g2" style="gap: 8px">
+                        <div class="isp-metric"><div class="isp-metric-k">Registros</div><div class="isp-metric-v">1.284</div></div>
+                        <div class="isp-metric"><div class="isp-metric-k">Média</div><div class="isp-metric-v">0,71</div></div>
+                    </div>
+                </div>
+                <div class="isp-card">
+                    <div class="isp-empty">
+                        <svg class="isp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
+                        <b>Nada aqui ainda</b>
+                        <span>Diga o que fazer para o primeiro item aparecer.</span>
+                        <button type="button" class="isp-btn isp-btn-sm">Começar</button>
+                    </div>
+                </div>
+            </div>
+        </div></div>
+    </section>
+
+    <!-- ═══ Tela: Tabela ══════════════════════════════════════════════════════════════════ -->
+    <section class="isp-screen" id="screen-table" aria-label="Tabela" hidden>
+        <div class="isp-pagebar">
+            <h2 class="isp-page-title">Tabela</h2>
+            <span class="isp-spacer"></span>
+            <input class="isp-input" id="demo-filter" placeholder="Filtrar" aria-label="Filtrar" style="width: 220px">
+        </div>
+        <div class="isp-scroll"><div class="doc">
+            <div class="isp-card" style="overflow-x: auto">
+                <table class="isp-table">
+                    <thead><tr>
+                        <th aria-sort="descending"><button type="button">Data <span class="isp-arrow">↓</span></button></th>
+                        <th aria-sort="none"><button type="button">Item</button></th>
+                        <th aria-sort="none"><button type="button">Status</button></th>
+                        <th aria-sort="none" style="text-align: right"><button type="button">Valor</button></th>
+                    </tr></thead>
+                    <tbody>
+                        <tr><td class="isp-num">03/12 12:10</td><td>Carga diária</td><td><span class="isp-chip warn">Com falhas</span></td><td class="isp-num" style="text-align: right">2.118</td></tr>
+                        <tr aria-selected="true"><td class="isp-num">03/12 06:10</td><td>Carga diária</td><td><span class="isp-chip ok">Concluído</span></td><td class="isp-num" style="text-align: right">2.440</td></tr>
+                        <tr><td class="isp-num">02/12 18:10</td><td>Carga diária</td><td><span class="isp-chip err">Interrompido</span></td><td class="isp-num" style="text-align: right">—</td></tr>
+                    </tbody>
+                </table>
+                <div class="isp-pager" style="border-top: 1px solid var(--is-line)">
+                    <span>1–3 de 3</span><span style="flex: 1"></span>
+                    <label>Linhas <select class="isp-input" style="width: 64px; height: 28px"><option>25</option><option>10</option><option>50</option><option>100</option></select></label>
+                </div>
+            </div>
+        </div></div>
+    </section>
+
+    <!-- ═══ Tela: Configurações (aberta pelo botão do app bar) ════════════════════════════ -->
+    <section class="isp-screen" id="screen-settings" aria-label="Configurações" hidden>
+        <div class="isp-pagebar"><h2 class="isp-page-title">Configurações do app</h2><span class="isp-chip info">Só Admin e Scicrop</span></div>
+        <div class="isp-scroll"><div class="doc"><p class="isp-muted">A tela de configurações é do app (AGENT_APPS_CONFIG.md).</p></div></div>
+    </section>
+</div>
+
+<!-- In a real app: the IS support kit first, with the floating button off, then the shell.
+<script th:src="@{${pluginBasePath} + '/_is/support-kit.js'}" data-is-support-button="off" defer></script>
+<script th:src="@{${pluginAssetsPath} + '/isp-shell/isp-shell.js'}" defer></script> -->
+<script src="isp-shell.js" defer></script>
+<script>
+    // Screen switching for this example: one <section> per rail item.
+    window.addEventListener('isp-screen', function (ev) {
+        document.querySelectorAll('.isp-screen').forEach(function (s) {
+            s.hidden = s.id !== 'screen-' + ev.detail.screen;
+        });
+    });
+</script>
+</body>
+</html>

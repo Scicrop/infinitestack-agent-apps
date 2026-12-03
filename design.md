@@ -2,138 +2,142 @@
 
 Guia de design e UX para construir Agent Apps que **parecem nativos** do InfiniteStack (IS). O [README.md](README.md) cobre o contrato técnico (empacotamento `.ispz`, manifest, datasource, build). Este documento cobre o que torna um app **coeso visualmente** com o ecossistema IS e o que é necessário criar para um novo app seguir essa identidade.
 
-> Referências vivas: o app `recomendador-manejo` neste repositório e o `satellite-hub` (repo `scicrop-dev/satellite-hub-agent-app`, pasta `agent-app/`) são as implementações canônicas. Quando em dúvida, copie deles.
+> **Referência viva: o kit [`app-shell/`](app-shell/).** Ele traz o CSS e o JS da moldura comum (`isp-shell.css`, `isp-shell.js`), as fontes embarcadas, uma página de exemplo que abre direto no navegador ([`app-shell/exemplo.html`](app-shell/exemplo.html)) e as fontes do artefato de design ([`app-shell/design/`](app-shell/design/)). Quando em dúvida, copie dele.
 
 ---
 
 ## 1. Filosofia
 
-Um Agent App abre **em aba nova** a partir da seção *Agents → Apps* do IS, na rota do próprio app (`/api/plugins/{id}/`), sem o menu e o cabeçalho do IS. Isso define tudo:
+Um Agent App abre **em aba nova** a partir do *Agent Fleet* do IS, na rota do próprio app (`/api/plugins/{id}/`), sem o menu e o cabeçalho do IS. Isso define tudo:
 
-1. **É um painel, não um site.** Não há barra de navegação própria, breadcrumbs, rodapé institucional, logo de empresa nem links "voltar". A aba do IS continua aberta ao lado, então o app não imita o shell do IS nem precisa de "voltar": ocupa a janela e nada mais. A única exceção é a **barra de ações** no canto direito do header (Configurações, Suporte, tema), igual em todo app (§4 e README, "Barra de ações do header"); app que ainda não tem a barra mostra o botão **Suporte** flutuante do kit, no canto inferior direito (ver §6).
-2. **Uma tela, autossuficiente.** O fluxo principal acontece em `isp-index.html`. Evite navegação entre páginas; prefira painéis, abas e modais dentro da mesma tela.
-3. **Tema escuro por padrão.** O IS é uma aplicação dark. Um app que abre claro destoa imediatamente e "quebra" a sensação de continuidade. O app pode oferecer um **modo claro opcional**, ligado por quem usa num botão do header; a receita está em "Modo claro e escuro" no [README.md](README.md).
-4. **Denso e técnico.** O público é operacional/analítico. Fontes pequenas (10–14px), muita informação por área, rótulos em caixa-alta discretos — não um marketing landing page.
-5. **Tudo embarcado.** Sem CDN, sem fonte externa, sem chamada de rede para terceiros. Todo CSS, JS e biblioteca vivem dentro do pacote (ver §7).
+1. **Uma moldura igual em todo app.** Todo app tem o mesmo **shell**: app bar no topo, rail de telas à esquerda e barra da página acima do conteúdo (§4). Quem passa de um app para outro encontra os mesmos controles nos mesmos lugares: voltar ao IS, suporte, configurações. Cada app escolhe só três coisas: **nome, ícone e uma cor** (`--app`).
+2. **O corpo é do app.** Dentro da moldura, cada tela é livre e montada com os componentes do kit (§5). Prefira painéis, abas e modais dentro da tela a navegar entre páginas; trocar de tela é trocar o conteúdo, não recarregar.
+3. **Tema escuro por padrão.** O IS é uma aplicação dark e o kit usa os mesmos tokens do front do IS. O app pode oferecer um **modo claro opcional**, com os tokens claros do IS, ligado por quem usa no botão de tema do app bar; a receita está em "Modo claro e escuro" no [README.md](README.md).
+4. **Denso e técnico.** O público é operacional/analítico. Fontes pequenas (11–15px), muita informação por área, rótulos em caixa-alta discretos — não um marketing landing page.
+5. **Tudo embarcado.** Sem CDN, sem fonte externa, sem chamada de rede para terceiros. Todo CSS, JS, fonte e biblioteca vivem dentro do pacote (ver §7).
 
 ---
 
 ## 2. Tokens de cor
 
-Todos os apps declaram a paleta como variáveis CSS em `:root`. Use **exatamente** estes tokens (nomes podem variar levemente entre `--surface`/`--panel`, mas os valores são o padrão IS):
+Os tokens vêm do `tokens.css` do front do IS e são declarados em [`app-shell/isp-shell.css`](app-shell/isp-shell.css). Use as variáveis, nunca o hexadecimal: é o que faz o modo claro funcionar.
 
-```css
-:root {
-    --bg:       #0d0d0d;   /* fundo da página                 */
-    --surface:  #161616;   /* header, sidebar, cards          (alias: --panel)  */
-    --surface2: #1e1e1e;   /* inputs, chips, blocos internos  (alias: --panel-2) */
-    --border:   #2a2a2a;   /* divisórias e contornos          */
-    --text:     #e8e8e8;   /* texto principal                 */
-    --muted:    #6b6b6b;   /* rótulos, legendas, texto fraco  (~#8a909b ok)     */
-
-    --accent:   #4ade80;   /* verde — ação primária, "saudável", sucesso        */
-    --accent2:  #60a5fa;   /* azul — ação/realce secundário   (alias: --accent-2) */
-    --danger:   #f87171;   /* erro, valor crítico             */
-    --warn:     #facc15;   /* atenção, valor intermediário    */
-
-    --radius:   8px;
-    --font:     'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-}
-```
+| Variável | Escuro | Claro | Uso |
+|---|---|---|---|
+| `--is-bg` | `#0d141d` | `#f7f9fc` | fundo da página |
+| `--is-s0` | `#080f17` | `#ffffff` | app bar, rail, faixa inferior |
+| `--is-s1` | `#151c25` | `#ffffff` | painéis, cards |
+| `--is-s2` | `#192029` | `#f1f4f9` | campos, métricas, hover de item |
+| `--is-s3` | `#232a34` | `#e4e9f0` | chips, item ativo, hover de botão |
+| `--is-line` / `--is-line2` | branco 8% / 16% | ardósia 10% / 20% | divisórias / contorno de controle |
+| `--is-text` / `--is-text2` | `#dce3f0` / `#c0c7d5` | `#111827` / `#374151` | texto principal / secundário |
+| `--is-muted` | `#98a1b0` | `#5b6472` | rótulos e legendas (contraste 4.5:1) |
+| `--is-blue` | `#0091ff` | `#0072d1` | foco e links: o azul do IS |
+| `--is-ok` / `--is-warn` / `--is-err` | `#10b981` / `#f59e0b` / `#ef4444` | iguais | status |
+| `--is-ai` | `#8b5cf6` | igual | recursos de IA (ex.: perguntar ao Insights) |
+| `--app` / `--app-ink` / `--app-soft` | do app | do app | a cor do app, o texto sobre ela, o fundo do item ativo |
 
 Regras de uso:
 
-- **Verde (`--accent`) é a cor da marca** e da ação principal (botão "Simular", "Buscar", "Treinar"). Use com moderação — um único ponto de verde por contexto guia o olho.
-- **Azul (`--accent2`)** é realce secundário: badges informativos, hover de itens, links.
-- Escalas semânticas (péssimo→excelente, baixo→alto) usam o gradiente `danger → #fb923c → warn → #86efac → accent`.
-- Fundos sobem em camadas: `--bg` (mais fundo) → `--surface` → `--surface2` (mais à frente). No tema escuro, nunca use branco puro como fundo de bloco.
-- **Modo claro opcional:** os mesmos tokens ganham valores claros em `:root[data-theme="light"]`; só superfícies, texto, bordas e tons de fundo mudam, e as cores que significam algo (escalas, status, séries) ficam iguais. Ver "Modo claro e escuro" no [README.md](README.md).
+- **A cor do app (`--app`) aparece pouco:** no ícone do app bar, no botão da ação principal, no item ativo do rail, na aba ativa e na seleção. Um único ponto dessa cor por contexto guia o olho. Escolha uma cor com contraste de 4.5:1 com o `--app-ink` que vai por cima.
+- **Foco, links e "isto é do IS" usam o azul do IS** (`--is-blue`), nunca a cor do app.
+- Fundos sobem em camadas: `--is-bg` → `--is-s1` → `--is-s2` → `--is-s3`. No tema escuro, nunca use branco puro como fundo de bloco.
+- **Cores que significam algo são fixas:** status, categorias, séries de gráfico e escalas de valor não mudam com o tema nem com o app. Escalas semânticas (péssimo→excelente) vão de `--is-err` a `--is-ok`, passando por `--is-warn`; prefira escalas que também mudem de luminosidade, não só de matiz.
+- App que ainda usa os tokens antigos (`--bg`, `--surface`, `--accent`…) pode apontá-los para os novos (`--surface: var(--is-s1)`) e migrar aos poucos.
 
 ---
 
 ## 3. Tipografia
 
-- Família única: stack de sistema (`Segoe UI`/`system-ui`). **Não importe Google Fonts** — viola o "sem CDN".
-- Base do `body`: `font-size: 14px; line-height: 1.5;`.
-- Escala observada:
-  - Título do header (`h1`): **16px / 600**
-  - Título de seção: **11px / 600**, `text-transform: uppercase`, `letter-spacing: 0.06–0.08em`, cor `--muted`
-  - Rótulo de campo: **12px**, `--muted`
-  - Corpo / inputs: **13px**
-  - Valor numérico de destaque (cards): **22px / 700**
-  - Legendas / unidades: **10–11px**, `--muted`
-- Caixa-alta + `letter-spacing` é a assinatura visual dos títulos de seção. Use sempre.
+Três famílias, embarcadas em `app-shell/fonts/` (SIL OFL 1.1) e declaradas pelo `isp-shell.css`. **Não importe Google Fonts.**
+
+| Família | Variável | Para quê |
+|---|---|---|
+| **Inter** | `--is-sans` | todo o texto da interface |
+| **Plus Jakarta Sans** | `--is-display` | nome do app, títulos de tela e de seção |
+| **JetBrains Mono** | `--is-mono` | números, IDs, código, fórmulas (alinhamento tabular) |
+
+Escala:
+
+- Nome do app no app bar: **15px / 700** (display)
+- Título de tela (barra da página): **16px / 700** (display); título de seção dentro da tela: **18–20px / 700**
+- Rótulo de seção (`.isp-eyebrow`): **11px / 600**, caixa-alta, `letter-spacing: .07em`, `--is-muted`
+- Corpo, campos, tabelas: **13px**; rótulo de campo: **12px** `--is-muted`
+- Valor de métrica: **18px / 600** mono; legendas e unidades: **11px** `--is-muted`
 
 ---
 
-## 4. Layout
+## 4. Layout: o shell
 
-### Estrutura base — header + corpo em grid, travado no viewport
-
-O app ocupa 100% da altura da janela e **não** rola a página inteira; cada painel rola internamente.
-
-```css
-body {
-    display: grid;
-    grid-template-rows: auto 1fr;   /* header + corpo                       */
-    height: 100vh;
-    overflow: hidden;               /* nada de scroll na página             */
-}
-
-.layout {                            /* corpo: sidebar de controles + área de conteúdo */
-    display: grid;
-    grid-template-columns: 320px 1fr;
-    height: calc(100vh - 53px);      /* desconta a altura do header          */
-    overflow: hidden;
-}
-
-.form-panel  { overflow-y: auto; }   /* sidebar rola sozinha                 */
-.results-panel { overflow-y: auto; } /* conteúdo rola sozinho                */
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ← IS │ ▣ Nome do App  v1.2.0 │ contexto │   [ Buscar…  Ctrl K ]   │ ● status │ ▷ ? ! ⚙ ◍ ☾ │ MS │  app bar 56px
+├────┬─────────────────────────────────────────────────────────────────────────┤
+│ ▣  │ Caminho / Tela atual                              [Secundária] [Primária] │  barra da página 48px
+│Tela├──────────────┬─────────────────────────────────────────┬────────────────┤
+│ ▣  │ painel       │ conteúdo                                │ inspetor       │
+│Tela│ (opcional)   │ (mapa, tabela, gráfico…)                │ (opcional)     │
+│    │ ~300px       │                                         │ ~340px         │
+│ ⋮  ├──────────────┴─────────────────────────────────────────┴────────────────┤
+│Docs│ faixa inferior (opcional: linha do tempo, paginação)                    │
+└────┴─────────────────────────────────────────────────────────────────────────┘
+ rail 80px
 ```
 
-Padrão recorrente: **sidebar de 320px** com os controles/entradas à esquerda, **área principal** (`1fr`) com resultados/mapa/tabela à direita. Apps mais ricos adicionam uma terceira linha (`grid-template-rows: auto 1fr auto`) para uma barra inferior (timeline, paginação).
+- **O corpo é travado no viewport** (`body.isp-body`: `height: 100vh; overflow: hidden`): só os painéis rolam (`.isp-scroll`). Em grid, use `minmax(0, 1fr)` nas trilhas que contêm conteúdo largo, para nada esticar a página.
+- **App bar** (`.isp-appbar`, 56px): igual em todo app. Itens, ordem e regras em §4.1.
+- **Rail** (`.isp-rail`, 80px): as telas do app, de 2 a 6, cada uma com ícone e rótulo curto. Itens secundários (documentação, sobre) ficam no pé do rail. O item ativo tem `aria-current="page"`. App de uma tela só pode omitir o rail (a grade vira só a tela).
+- **Barra da página** (`.isp-pagebar`, 48px): diz onde a pessoa está (título ou caminho, `.isp-crumbs`) e traz as **ações da tela** à direita. A ação principal é o único botão na cor do app.
+- **Corpo da tela:** livre. Padrões recorrentes: painel de controles à esquerda (~300px), conteúdo ao centro, inspetor do item escolhido à direita (~340px) e uma faixa inferior (linha do tempo, paginação). Painel e inspetor são opcionais.
+- **Tela estreita:** abaixo de 900px o app bar esconde os rótulos e a busca vira só ícone; abaixo de 640px o rail vai para o rodapé. O kit já faz isso.
 
-### Header
+### 4.1 App bar
 
-```html
-<header>
-    <h1>Nome do App</h1>
-    <span class="badge">v1.0</span>
-    <span class="spacer"></span>      <!-- flex: 1, empurra o resto para a direita -->
-    <div id="model-status">
-        <span class="dot ready"></span> Pronto
-    </div>
-    <nav class="header-actions" aria-label="Ações">
-        <!-- Configurações (só admin), Suporte, tema -->
-    </nav>
-</header>
-```
+Da esquerda para a direita, sempre nesta ordem. Um item que o app não tem **some sem deixar buraco** e os outros não mudam de ordem.
 
-- Fundo `--surface`, `border-bottom: 1px solid --border`, padding `~14px 24px`.
-- À esquerda: título + badge opcional.
-- À direita: o indicador de status com a "bolinha" (`.dot`/`.dot.ready` ganha glow verde) e, logo depois, separada por uma divisória de `1px` em `--border`, a **barra de ações**.
-- **Barra de ações:** botões de ícone (30×30px, SVG 16px em `currentColor`, cor `--muted`, `:hover` em `--text` sobre `--surface2`), cada um com dica (`title` + `aria-label`), nesta ordem: **Configurações** (só `ADMIN`/`SCICROP`), **Suporte** e **tema** (se o app tem o modo claro). HTML, CSS e regras em "Barra de ações do header" no [README.md](README.md). Nenhuma ação do app entra ali: a ação principal fica no corpo, no botão verde.
+| # | Item | Obrigatório? | Regra |
+|---|---|---|---|
+| 1 | **Voltar ao IS** | sim | Link para o *Agent Fleet* do IS (`<origem>/agents/fleet`, montado pelo `isp-shell.js` com `data-isp-back`). Sempre o primeiro item. |
+| 2 | **Identidade do app** | sim | Ícone 32px (SVG na cor `--app`, ou a imagem do app), nome (`<h1>`) e `Agent App · v<versão>`. A versão é a do manifesto. |
+| 3 | Contexto de dados | não | De onde o app lê: tabela, projeto, conjunto. Texto curto. |
+| 4 | Busca do app | não | Procura nos objetos do próprio app, não no IS. `Ctrl K` / `⌘K` abre (`data-isp-search`). |
+| 5 | Status | não | Bolinha (`ok` / `warn` / `err` / `busy`) + frase curta + detalhe (`há 2 h`). Clicar leva à tela que explica o status. |
+| 6 | Vídeos de ajuda | não | Só se o app tem vídeos. |
+| 7 | **Suporte** | sim | Abre o chamado do kit de suporte do IS (`ISSupport.open()`). Pode abrir um menu com chamado, documentação e vídeos (§6). |
+| 8 | Avisos | não | Eventos do próprio app (falhas, dados novos). Bolinha quando há novidade. |
+| 9 | **Configurações** | se o app tem | Só desenhado para `ADMIN`/`SCICROP` (decidido no servidor; README, "App bar"). |
+| 10 | Idioma | se o app tem mais de um | Menu com os idiomas do app. |
+| 11 | Tema | se o app tem modo claro | Lua no escuro, sol no claro. |
+| 12 | Conta | não | Iniciais de quem usa (`X-IS-Username`). |
+
+- Itens 1–4 ficam à esquerda/centro; status, ações (6–11) e conta, à direita, separados por divisórias de 1px (`.isp-divider`).
+- **Ações do shell são botões de ícone com dica** (`.isp-ib`, 34px, SVG 18px em `currentColor`, `title` + `aria-label`).
+- **Nada do app no app bar.** A ação de uma tela (salvar, exportar, executar) vai na barra da página ou no corpo.
 
 ---
 
 ## 5. Componentes
 
-Catálogo do que os apps reaproveitam. Reuse estes; não invente variações.
+Catálogo do que os apps reaproveitam, todos em [`isp-shell.css`](app-shell/isp-shell.css) e mostrados em [`app-shell/exemplo.html`](app-shell/exemplo.html). Reuse estes; não invente variações.
 
-| Componente | Características |
-|---|---|
-| **Campo de formulário** (`.field`) | `label` 12px muted em cima, `input`/`select` 100% largura, fundo `--surface2`, borda `--border`, `border-radius` 6–8px, `:focus` muda borda para `--accent`. |
-| **Botão primário** (`.btn`) | Fundo `--accent`, texto escuro (`#0d1a0d`), 700, caixa-alta leve; `:hover` → `opacity .88`; `:disabled` → `opacity .35`. |
-| **Botão secundário** | Fundo `--surface2`, borda `--border`, texto `--text`. |
-| **Badge / chip** | Pílula (`border-radius: 10–20px`), 10–11px, fundo tonal do contexto (verde-escuro p/ ok, azul-escuro p/ info). |
-| **Card de métrica** | Fundo `--surface`, borda, `border-radius`; barra de 3px no topo (`::before`) colorida pela escala semântica; valor 22px/700 + unidade 10px muted. |
-| **Tabela** | Cabeçalho muted caixa-alta, linhas separadas por `--border`, fonte 12–13px, hover sutil. **Sempre ordena e pagina** — ver [Tabelas: ordenação e paginação](#tabelas-ordenação-e-paginação). |
-| **Modal** | `position: fixed; inset:0` com backdrop `rgba(0,0,0,.6)`; painel `--surface` com borda e `border-radius: 10px`; alterna `.open` para exibir (`display:flex`). |
-| **Indicador de status** (`.dot`) | 7px círculo; `--muted` por padrão, vira `--accent` com `box-shadow` glow quando "ready". |
-| **Loader** | Spinner CSS (`border` + `border-top-color: --accent` + `@keyframes spin`). Nunca GIF externo. |
-| **Placeholder vazio** | Estado inicial centralizado, ícone SVG inline com `opacity: .25` + texto muted explicando o que fazer. |
+| Componente | Classe | Características |
+|---|---|---|
+| **Botão** | `.isp-btn` (+ `-primary`, `-ghost`, `-danger`, `-sm`) | 34px (28px no `-sm`), raio 8px. Primário: fundo `--app`, texto `--app-ink`, um por contexto. Secundário: `--is-s2` com contorno. Discreto: sem fundo. Perigo: contorno vermelho. |
+| **Botão de ícone** | `.isp-ib` | 34px, SVG 18px, sempre com `title` e `aria-label`. |
+| **Campo** | `.isp-label` + `.isp-input` | Rótulo 12px `--is-muted` em cima; campo 34px, fundo `--is-s2`, foco no azul do IS. `.isp-mono` para código e números. |
+| **Controle segmentado** | `.isp-seg` | Escolha entre 2–5 opções curtas (`aria-pressed`). |
+| **Abas** | `.isp-tabs` | Dentro de uma tela; a ativa tem sublinhado na cor do app (`aria-selected`). Telas do app vão no rail, não em abas. |
+| **Chip** | `.isp-chip` (+ `ok`, `warn`, `err`, `info`) | Pílula 22px, 11px, fundo tonal. |
+| **Status** | `.isp-dot` (+ `ok`, `warn`, `err`, `busy`) | Bolinha 8px com halo; `busy` pulsa. |
+| **Card** | `.isp-card` | `--is-s1`, borda `--is-line`, raio 12px. |
+| **Métrica** | `.isp-metric` | `--is-s2`, rótulo 11px + valor 18px mono. |
+| **Tabela** | `.isp-table` + `.isp-pager` | Cabeçalho caixa-alta 11px, linhas 13px, `aria-sort` e seta na coluna ativa. **Sempre ordena e pagina** — ver abaixo. |
+| **Popover / menu** | `.isp-pop` + `.isp-menu-item` | Fundo `--is-s2`, raio 12px, sombra de sobreposição. Abre por um botão com `data-isp-pop`; fecha com clique fora ou `Esc`. |
+| **Modal** | do app | `position: fixed; inset: 0`, fundo `rgb(0 0 0 / .6)`, painel `--is-s1` com raio 12px. |
+| **Vazio** | `.isp-empty` | Ícone SVG, frase em negrito, explicação do que fazer e, se couber, um botão. |
+| **Carregando** | `.isp-spinner` | Spinner CSS na cor do app. Nunca GIF externo. |
 
-Geometria geral: `border-radius` 6–8px, espaçamentos múltiplos de ~4px, divisórias sempre `1px solid var(--border)`.
+Geometria geral: raio 6px (chips), 8px (controles), 12px (cards, tabelas, modais); espaçamentos múltiplos de 4px; divisórias `1px solid var(--is-line)`. Ícones: SVG inline de traço (1.8px, `currentColor`), sem biblioteca de ícones de CDN; **sem emoji** na interface.
 
 ### Tabelas: ordenação e paginação
 
@@ -198,8 +202,9 @@ segue é só o **comportamento**.
 ```
 
   O comentário `/*[[...]]*/` é substituído pelo valor real em runtime e o literal serve de fallback no dev local.
-- **Suporte:** todo `isp-*.html` inclui o kit do IS no `<head>` e o app tem `isp-support.html` (contrato no [README](README.md#suporte-kit-e-isp-supporthtml)). Não ponha controles fixos no canto inferior direito, onde fica o botão **Suporte**; se o canto for do app, desligue o botão com `data-is-support-button="off"` e chame `ISSupport.open()` de um item do menu do app. `{base_path}/_is/` é do IS: nenhuma rota do app ali.
-- Estados longos (treino de modelo, carga de dados) → faça **polling** de um endpoint de status e reflita na bolinha do header; desabilite o botão de ação enquanto ocupado.
+- **Suporte:** todo `isp-*.html` inclui o kit do IS no `<head>` e o app tem `isp-support.html` (contrato no [README](README.md#suporte-kit-e-isp-supporthtml)). Com o shell, o botão **Suporte** fica no app bar: o kit vai com `data-is-support-button="off"` e o botão (`data-isp-support`) chama `ISSupport.open()`. Se o app tem documentação ou vídeos, o botão pode abrir um menu (`.isp-pop`) com **Abrir chamado** em primeiro. `{base_path}/_is/` é do IS: nenhuma rota do app ali.
+- Estados longos (treino de modelo, carga de dados) → faça **polling** de um endpoint de status e reflita no status do app bar (`ISPShell.setStatus('busy', …)`); desabilite o botão de ação enquanto ocupado.
+- **Voltar ao IS** é a única navegação para fora do app: o link do app bar leva ao *Agent Fleet* na mesma aba.
 
 ---
 
@@ -216,9 +221,9 @@ Decorrem de `web.local_assets_only: true` no manifest:
    <script th:src="@{${pluginAssetsPath} + '/maplibre-gl.js'}"></script>
    ```
 
-   (ver o `satellite-hub`, em `satellite-hub-agent-app/agent-app`, que embarca MapLibre, geotiff, proj4 localmente.)
 4. **Sempre** use `th:href`/`th:src` com `${pluginAssetsPath}` — nunca caminho absoluto. O `PluginWebConfig` mapeia `pluginBasePath + "/assets/**"` → `classpath:/static/`.
 5. Ícones: SVG inline (preferido) ou um sprite local. Sem icon-font de CDN.
+6. Fontes: as do kit (`isp-shell/fonts/`), referenciadas pelo próprio `isp-shell.css` com caminho relativo.
 
 ---
 
@@ -234,7 +239,7 @@ Obrigatória, mínima, **não** precisa do tema completo — é uma página de d
 </body>
 ```
 
-Fundo `#0d0d0d`, texto `#e8e8e8`, chave em `--muted`. Só isso.
+Fundo `#0d141d`, texto `#dce3f0`, chave em `#98a1b0`. Só isso.
 
 ---
 
@@ -242,23 +247,21 @@ Fundo `#0d0d0d`, texto `#e8e8e8`, chave em `--muted`. Só isso.
 
 Checklist de design (complementa o checklist técnico do README):
 
-- [ ] `:root` com os tokens de cor da §2 (copie do `recomendador-manejo`).
-- [ ] Tema **escuro** por padrão; nenhum fundo branco/claro de bloco no modo escuro. Modo claro só como opção do botão no header, seguindo "Modo claro e escuro" do README.
-- [ ] `body` em `grid` travado em `100vh` com `overflow: hidden`; scroll só nos painéis internos.
-- [ ] **Header** com `--surface` + `border-bottom`, título 16px/600, indicador de status à direita e, depois dele, a **barra de ações** (Configurações só para admin, Suporte, tema), em ícones com dica.
-- [ ] Layout **sidebar 320px + conteúdo `1fr`** (ajuste conforme o app, mas mantenha o idioma visual).
-- [ ] Títulos de seção em **caixa-alta 11px muted** com `letter-spacing`.
-- [ ] Ação primária em **botão verde** (`--accent`); secundárias em `--surface2`.
-- [ ] Inputs com fundo `--surface2`, borda `--border`, `:focus` verde.
-- [ ] Fonte **somente system stack**; nenhuma fonte importada.
-- [ ] **Zero CDN**: CSS/JS da app inline; libs de terceiros em `static/` via `pluginAssetsPath`.
+- [ ] Pasta `isp-shell/` do [kit](app-shell/) copiada para `src/main/resources/static/` e `isp-shell.css` + `isp-shell.js` incluídos em todo `isp-index.html` (README, "App bar e shell").
+- [ ] `--app`, `--app-ink` e `--app-soft` definidos com a cor do app (contraste 4.5:1 entre `--app` e `--app-ink`).
+- [ ] **App bar** com, no mínimo, Voltar ao IS, ícone + nome + versão do app e Suporte; Configurações só para admin; os opcionais na ordem de §4.1.
+- [ ] **Rail** com as telas do app (se tiver mais de uma) e **barra da página** em cada tela, com a ação principal na cor do app.
+- [ ] Tema **escuro** por padrão com os tokens `--is-*`; nenhuma cor de superfície ou texto em hexadecimal no CSS do app. Modo claro só como opção do botão de tema, seguindo "Modo claro e escuro" do README.
+- [ ] `body.isp-body` travado em `100vh`; scroll só nos painéis.
+- [ ] Inter, Plus Jakarta Sans e JetBrains Mono do kit; nenhuma fonte de fora do pacote.
+- [ ] **Zero CDN**: CSS/JS do app no template ou em `static/`; libs de terceiros em `static/` via `pluginAssetsPath`.
 - [ ] `const BASE = /*[[${pluginBasePath}]]*/ '...'` para todas as chamadas `fetch`.
-- [ ] Nenhuma navegação de página inteira; modais/abas/painéis na mesma tela (exceto a página de suporte).
-- [ ] Kit de suporte no `<head>` de todo `isp-*.html` e `isp-support.html` presente; nada fixo no canto do botão **Suporte** (§6).
-- [ ] Estados de carregamento com spinner CSS + bolinha de status; botões desabilitam enquanto ocupados.
+- [ ] Ícones SVG inline com `title` + `aria-label` nos botões só de ícone; sem emoji na interface.
+- [ ] Kit de suporte no `<head>` de todo `isp-*.html` com o botão flutuante desligado (`data-is-support-button="off"`) e `isp-support.html` presente (§6).
+- [ ] Estados de carregamento com `.isp-spinner` e o status do app bar; botões desabilitam enquanto ocupados.
 - [ ] Tabelas de dados **ordenam** (toda coluna, asc → desc → original) e **paginam** (25 por padrão; 10/25/50/100) como em [Tabelas: ordenação e paginação](#tabelas-ordenação-e-paginação).
 - [ ] `isp-status.html` mínima no padrão da §8.
 - [ ] Todos os templates com prefixo `isp-`.
-- [ ] Texto da UI em **pt-BR** (`<html lang="pt-BR">`), coerente com os apps existentes.
+- [ ] Texto da UI em **pt-BR** (`<html lang="pt-BR">`) ou traduzido com i18n.
 
-> Atalho recomendado: comece copiando `isp-index.html` do app cuja estrutura mais se parece com o seu (`recomendador-manejo` para formulário→resultado; `satellite-hub`, no `satellite-hub-agent-app`, para mapa/visualização) e troque o conteúdo, preservando tokens, header e layout.
+> Atalho recomendado: comece de [`app-shell/exemplo.html`](app-shell/exemplo.html) — troque nome, ícone e cor, apague as telas de exemplo e ponha as suas dentro de `.isp-screen`. Para formulário → resultado, o `recomendador-manejo` deste repositório mostra o fluxo (ainda no visual anterior ao kit).

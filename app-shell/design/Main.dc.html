@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kit do Agent App</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./shell.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#a3c9ff}a:hover{color:#d3e3ff}
+.n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#0091ff;color:#fff;font-size:11px;font-weight:700;flex:none}
+.sec{font-family:'Plus Jakarta Sans',Inter,sans-serif;font-size:18px;font-weight:700;margin:0}
+</style>
+</helmet>
+<div style="min-height: 1760px; background: #0d141d; color: #dce3f0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; padding: 48px 40px">
+  <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+
+    <header style="display: flex; flex-direction: column; gap: 10px; max-width: 820px">
+      <p class="eyebrow">Kit do Agent App · proposta</p>
+      <h1 style="margin: 0; font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.02em">Uma moldura para todos os apps do IS</h1>
+      <p style="margin: 0; font-size: 15px; color: #c0c7d5; line-height: 1.6">O shell (app bar, rail e barra da página) é igual em todo Agent App e usa os tokens do front novo do IS. Cada app escolhe só três coisas: o nome, o ícone e uma cor. O corpo da tela é livre, montado com os componentes abaixo.</p>
+    </header>
+
+    <!-- 1 · anatomia -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="sec">1 · Anatomia do app bar</h2>
+      <div style="border-radius: 12px; overflow: visible; border: 1px solid rgb(255 255 255 / 0.08)">
+        <dc-import name="AppBar" hint-size="100%,56px"></dc-import>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 32px">
+        <div style="display: flex; gap: 10px"><span class="n">1</span><div><b>Voltar ao IS</b><div style="color: #98a1b0; font-size: 12px">Leva ao Agent Fleet do IS. Sempre o primeiro item.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">2</span><div><b>Identidade do app</b><div style="color: #98a1b0; font-size: 12px">Ícone 32 px na cor do app, nome e versão do pacote.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">3</span><div><b>Contexto de dados</b><div style="color: #98a1b0; font-size: 12px">De onde o app lê (tabela, projeto). Opcional.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">4</span><div><b>Busca do app</b><div style="color: #98a1b0; font-size: 12px">Ctrl K. Procura nos objetos do app, não no IS.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">5</span><div><b>Status</b><div style="color: #98a1b0; font-size: 12px">Bolinha ok / atenção / erro + frase curta. Opcional.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">6</span><div><b>Vídeos de ajuda</b><div style="color: #98a1b0; font-size: 12px">Só se o app tem vídeos. Opcional.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">7</span><div><b>Suporte</b><div style="color: #98a1b0; font-size: 12px">Chamado com print e console, agendamento e docs (support-kit do IS).</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">8</span><div><b>Avisos</b><div style="color: #98a1b0; font-size: 12px">Só eventos do próprio app. Opcional.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">9</span><div><b>Configurações</b><div style="color: #98a1b0; font-size: 12px">Só Admin e Scicrop. Some para os outros perfis sem deixar buraco.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">10</span><div><b>Tema</b><div style="color: #98a1b0; font-size: 12px">Escuro por padrão; claro opcional, com os tokens claros do IS.</div></div></div>
+        <div style="display: flex; gap: 10px"><span class="n">11</span><div><b>Conta</b><div style="color: #98a1b0; font-size: 12px">Iniciais de quem usa (X-IS-Username). Opcional.</div></div></div>
+      </div>
+    </section>
+
+    <!-- 2 · outros apps -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <h2 class="sec">2 · A mesma moldura em outros apps</h2>
+        <p style="margin: 6px 0 0; color: #98a1b0">Muda nome, ícone, cor e o que entra no contexto e no status. O resto fica no lugar.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.08)"><dc-import name="AppBar" app-name="Painel de Campo" version="2.1.0" glyph="cloud" app-color="#38bdf8" context="pontos · 86 registros" search-hint="Buscar ponto" status-text="Atualizado" status-detail="há 25 min" hint-size="100%,56px"></dc-import></div>
+        <div style="border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.08)"><dc-import name="AppBar" app-name="Relatórios" version="0.7.0" glyph="file" app-color="#f59e0b" context="12 modelos" search-hint="Buscar relatório" status-tone="warn" status-text="1 envio atrasado" status-detail="há 3 h" hint-size="100%,56px"></dc-import></div>
+        <div style="border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.08)"><dc-import name="AppBar" app-name="Formulários" version="1.0.0" glyph="form" app-color="#c4b5fd" context="Vistoria" search-hint="Buscar resposta" status-text="Sincronizado" status-detail="agora" admin="{{ falseVal }}" hint-size="100%,56px"></dc-import></div>
+        <p style="margin: 0; font-size: 12px; color: #98a1b0">No último exemplo o usuário não é admin: o botão de configurações some e os outros mantêm a ordem.</p>
+      </div>
+    </section>
+
+    <!-- 3 · estrutura -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="sec">3 · Estrutura da tela</h2>
+      <div style="display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start">
+        <div aria-label="Esquema da tela" role="img" style="flex: 1 1 560px; max-width: 720px; height: 380px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.16); overflow: hidden; display: flex; flex-direction: column; font-size: 11px; color: #c0c7d5">
+          <div style="height: 40px; background: #080f17; border-bottom: 1px solid rgb(255 255 255 / 0.1); display: flex; align-items: center; padding: 0 12px">App bar · 56 px · fixo</div>
+          <div style="flex: 1; display: flex; min-height: 0">
+            <div style="width: 56px; background: #080f17; border-right: 1px solid rgb(255 255 255 / 0.1); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl">Rail · 80 px</div>
+            <div style="flex: 1; display: flex; flex-direction: column">
+              <div style="height: 32px; border-bottom: 1px solid rgb(255 255 255 / 0.1); display: flex; align-items: center; padding: 0 12px">Barra da página · 48 px · caminho + ações da tela</div>
+              <div style="flex: 1; display: flex">
+                <div style="width: 130px; background: #151c25; border-right: 1px solid rgb(255 255 255 / 0.08); padding: 10px">Painel · 300 px<br><span style="color: #98a1b0">filtros, contexto</span></div>
+                <div style="flex: 1; padding: 10px; background: #0d141d">Conteúdo<br><span style="color: #98a1b0">tabela, gráfico, mapa</span></div>
+                <div style="width: 150px; background: #151c25; border-left: 1px solid rgb(255 255 255 / 0.08); padding: 10px">Inspetor · 340 px<br><span style="color: #98a1b0">o item escolhido</span></div>
+              </div>
+              <div style="height: 48px; background: #080f17; border-top: 1px solid rgb(255 255 255 / 0.1); display: flex; align-items: center; padding: 0 12px">Faixa inferior (opcional) · linha do tempo, paginação</div>
+            </div>
+          </div>
+        </div>
+        <ul style="flex: 1 1 320px; margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; color: #c0c7d5; line-height: 1.55">
+          <li>A janela não rola; painel, conteúdo e inspetor rolam cada um por si.</li>
+          <li>O rail lista as telas do app (até 6). Docs e Sobre ficam embaixo.</li>
+          <li>A barra da página diz onde a pessoa está e tem as ações da tela. A ação principal é o único botão na cor do app.</li>
+          <li>Painel e inspetor são opcionais. Em tela estreita empilham abaixo do conteúdo.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4 · tokens -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <h2 class="sec">4 · Tokens</h2>
+        <p style="margin: 6px 0 0; color: #98a1b0">Superfícies, texto e azul vêm do <span class="mono">tokens.css</span> do front. A cor do app é a única que cada app define.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="12">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="height: 56px; border-radius: 8px; background: {{ s.hex }}; border: 1px solid rgb(255 255 255 / 0.12)"></div>
+            <div style="font-size: 12px; font-weight: 600">{{ s.name }}</div>
+            <div class="mono" style="font-size: 11px; color: #98a1b0">{{ s.hex }} · {{ s.use }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px">
+        <div class="card" style="padding: 16px"><div style="font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 20px; font-weight: 700">Título 20</div><div class="mono" style="font-size: 11px; color: #98a1b0; margin-top: 6px">Plus Jakarta Sans 700</div></div>
+        <div class="card" style="padding: 16px"><div style="font-size: 13px">Corpo 13 · Inter 400</div><div style="font-size: 12px; color: #98a1b0; margin-top: 6px">Rótulo 12 · cor muted</div></div>
+        <div class="card" style="padding: 16px"><p class="eyebrow">Seção 11 · caixa-alta</p><div class="mono" style="font-size: 11px; color: #98a1b0; margin-top: 6px">letter-spacing .07em</div></div>
+        <div class="card" style="padding: 16px"><div class="mono" style="font-size: 18px; font-weight: 600">0,71 · 1.284</div><div class="mono" style="font-size: 11px; color: #98a1b0; margin-top: 6px">Números em JetBrains Mono</div></div>
+      </div>
+    </section>
+
+    <!-- 5 · componentes -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="sec">5 · Componentes</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <p class="eyebrow">Botões</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn primary">Ação principal</button>
+            <button class="btn">Secundária</button>
+            <button class="btn ghost">Discreta</button>
+            <button class="btn danger">Excluir</button>
+          </div>
+          <div style="display: flex; gap: 4px; align-items: center">
+            <button class="ib" aria-label="Exemplo de botão de ícone" title="Botão de ícone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+            <span style="font-size: 12px; color: #98a1b0">Ícone 34 px, sempre com dica e aria-label</span>
+          </div>
+        </div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <p class="eyebrow">Status e chips</p>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span class="chip ok">Concluído</span><span class="chip warn">Atenção</span><span class="chip err">Falhou</span><span class="chip info">Na fila</span><span class="chip">Rascunho</span>
+          </div>
+          <div style="display: flex; gap: 16px; font-size: 12px">
+            <span style="display: flex; align-items: center; gap: 8px"><span class="dot ok"></span>Em dia</span>
+            <span style="display: flex; align-items: center; gap: 8px"><span class="dot warn"></span>Atenção</span>
+            <span style="display: flex; align-items: center; gap: 8px"><span class="dot err"></span>Erro</span>
+          </div>
+        </div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <p class="eyebrow">Seleção</p>
+          <div class="seg" role="group" aria-label="Exemplo de controle segmentado"><button class="on">Dia</button><button>Semana</button><button>Mês</button></div>
+          <div class="tabs"><button class="on">Execuções</button><button>Falhas</button><button>Fila</button></div>
+        </div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <p class="eyebrow">Campos</p>
+          <div><label class="lbl" for="k-a">Nome</label><input id="k-a" class="in" value="Exemplo" readonly="readonly"></div>
+          <div><label class="lbl" for="k-b">Expressão</label><input id="k-b" class="in mono" value="(a - b) / (a + b)" readonly="readonly"></div>
+        </div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <p class="eyebrow">Métricas</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div class="metric"><div class="k">Média</div><div class="v">0,71</div></div>
+            <div class="metric"><div class="k">Registros</div><div class="v">1.284</div></div>
+          </div>
+        </div>
+        <div class="card" style="padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#98a1b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
+          <div style="font-weight: 600">Nada aqui ainda</div>
+          <div style="font-size: 12px; color: #98a1b0; max-width: 240px">Diga o que fazer para o primeiro item aparecer.</div>
+          <button class="btn sm" style="margin-top: 4px">Começar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · regras -->
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="sec">6 · Regras para o próximo app</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; color: #c0c7d5; line-height: 1.55">
+        <p style="margin: 0"><b style="color: #dce3f0">Cor do app com parcimônia.</b> Ícone, ação principal, item ativo do rail e seleção. Foco e links usam o azul do IS.</p>
+        <p style="margin: 0"><b style="color: #dce3f0">Nada de ação do app no app bar.</b> Ela vai na barra da página ou no corpo.</p>
+        <p style="margin: 0"><b style="color: #dce3f0">Telas no rail, não em abas no topo.</b> Abas só dentro de uma tela.</p>
+        <p style="margin: 0"><b style="color: #dce3f0">Cores com significado são fixas.</b> Status, coleções e escalas de índice não mudam com o tema nem com o app.</p>
+        <p style="margin: 0"><b style="color: #dce3f0">Tabelas ordenam e paginam</b> como o BaseTable do IS: 25 por página, setas na coluna ativa.</p>
+        <p style="margin: 0"><b style="color: #dce3f0">Tudo embarcado.</b> Fontes, ícones e CSS dentro do .ispz; o mock usa Google Fonts só para a prévia.</p>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      falseVal: false,
+      swatches: [
+        { name: 'Fundo', hex: '#0d141d', use: 'página' },
+        { name: 'Superfície 0', hex: '#080f17', use: 'app bar, rail' },
+        { name: 'Superfície 1', hex: '#151c25', use: 'painéis, cards' },
+        { name: 'Superfície 2', hex: '#192029', use: 'inputs, métricas' },
+        { name: 'Superfície 3', hex: '#232a34', use: 'hover, chips' },
+        { name: 'Texto', hex: '#dce3f0', use: 'principal' },
+        { name: 'Texto fraco', hex: '#98a1b0', use: 'rótulos' },
+        { name: 'Azul IS', hex: '#0091ff', use: 'foco, links' },
+        { name: 'Cor do app', hex: '#2dd4bf', use: 'exemplo' },
+        { name: 'Sucesso', hex: '#10b981', use: 'status ok' },
+        { name: 'Atenção', hex: '#f59e0b', use: 'status warn' },
+        { name: 'Erro', hex: '#ef4444', use: 'status erro' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
