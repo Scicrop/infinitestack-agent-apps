@@ -167,6 +167,7 @@ body.isp-body {
     background: transparent; color: var(--is-muted); cursor: pointer; text-decoration: none;
 }
 .isp-ib:hover, .isp-ib[aria-expanded="true"] { background: var(--is-s2); color: var(--is-text); }
+.isp-ib[aria-current="page"] { background: var(--app-soft); color: var(--app); }
 .isp-ib svg { width: 18px; height: 18px; }
 .isp-ib .isp-badge-dot {
     position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%;
