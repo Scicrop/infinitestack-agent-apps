@@ -120,7 +120,7 @@ Todos os apps seguem o mesmo esqueleto (pacote `com.infinitestack.<app>`):
   passa pelo helper `repository/AppSchema.java`, que valida o identificador antes do DDL; em app
   novo, copie o helper de um app existente. Só dado de negócio a catalogar vai para `gold` (e entra
   em `gold_tables`). Regras e motivo: README, "Banco de dados" e "Tabelas gold do app".
-- **Pool do banco (Hikari):** monte e ajuste o pool no código (`@Value` + setters). Nunca
+- **Pool do banco (Hikari):** monte e ajuste o pool no código (`@Value` + setters) ou faça o binding num `HikariConfig`. Nunca
   `@ConfigurationProperties("spring.datasource.hikari")` no `@Bean` do pool: dentro do IS o pool
   pode já estar iniciado no binding e a instalação falha com "The configuration of the pool is
   sealed once started" (local costuma não aparecer). Receita: README, "Pool de conexões (Hikari)".

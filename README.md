@@ -636,8 +636,11 @@ public HikariDataSource dataSource(...) {
 }
 ```
 
-Dentro do IS o pool pode já ter sido iniciado quando o Spring faz o binding, e o Hikari recusa
-qualquer mudança depois disso. O app não sobe e a instalação falha com:
+O app herda o ambiente do host, e o container do IS pode trazer
+`SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`. O relaxed binding lê essa variável como candidata a
+`spring.datasource.hikari.connection.*` e, com o alvo sendo um `HikariDataSource`, chama o getter
+`getConnection()`: o pool abre no meio do binding, sela a configuração e o setter seguinte derruba
+o boot. O app não sobe e a instalação falha com:
 
 ```
 Failed to bind properties under 'spring.datasource.hikari' to com.zaxxer.hikari.HikariDataSource:
@@ -664,6 +667,24 @@ public HikariDataSource dataSource(DestinationDbProperties db,
 }
 ```
 
+- Também funciona fazer o binding num `HikariConfig` (que não tem `getConnection()`) e criar o pool
+  depois, com `new HikariDataSource(config)`:
+
+  ```java
+  @Bean
+  @ConfigurationProperties("spring.datasource.hikari")
+  public HikariConfig hikariConfig() { return new HikariConfig(); }
+
+  @Bean
+  @Primary
+  public HikariDataSource dataSource(HikariConfig config, DestinationDbProperties db) {
+      config.setJdbcUrl(db.url());
+      config.setUsername(db.username());
+      config.setPassword(db.password());
+      config.setDriverClassName(db.isOracle() ? "oracle.jdbc.OracleDriver" : "org.postgresql.Driver");
+      return new HikariDataSource(config);
+  }
+  ```
 - `initialization-fail-timeout=-1` mantém o boot independente do banco: o IS espera o
   `/api/runtime-health`, e um banco fora do ar não pode abortar a instalação.
 
