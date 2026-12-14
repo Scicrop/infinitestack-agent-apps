@@ -126,13 +126,17 @@ Todos os apps seguem o mesmo esqueleto (pacote `com.infinitestack.<app>`):
   `/opt/infinitestack/etc/data/<plugin_id>.config.json`. Dado por referência, credencial só pelo
   nome. `application.properties` fica só com o contrato com o host.
 - **App bar e shell:** todo app usa o kit [`app-shell/`](app-shell/) copiado para
-  `static/isp-shell/` (`isp-shell.css`, `isp-shell.js`, `is-logo.svg`, `fonts/`): app bar, rail com as telas e
+  `static/isp-shell/` (`isp-shell.css`, `isp-shell.js`, `isp-i18n.js`, `is-logo.svg`, `fonts/`): app bar, rail com as telas e
   barra da página. App bar, nesta ordem: Voltar ao IS (seta + logo do IS, `data-isp-back`, vai ao *Agent Fleet*),
   ícone + nome + versão, e os opcionais contexto, busca, status, vídeos, **Suporte**
   (`ISSupport.open()`, kit com `data-is-support-button="off"`), avisos, **Configurações** (só
   `ADMIN`/`SCICROP`, decidido no servidor com `th:if` e `403` nas rotas), idioma e tema; sem usuário/avatar. Um
   item ausente some sem deixar buraco; nenhuma ação do app no app bar. Regras: design.md §4,
   README "App bar e shell". Ao mexer no header de um app antigo, leve-o para o shell.
+- **Idiomas:** interface em pt-BR, inglês e espanhol com o `isp-i18n.js` do kit; textos do app em
+  `static/app/messages.js` (`I18N.register`), `data-i18n*` no HTML e `I18N.t` no JS, `I18N.tag` no
+  `Intl`. Escolha em `localStorage['isp.locale']` (todos os apps), senão o `is.locale` do IS.
+  README, "Idiomas".
 - **Ícone do app:** `icon.png` na raiz do repo (PNG 512x512, fundo transparente, desenho em uma
   cor só). É a imagem do card na loja (enviada no admin do hub, não vai no manifesto) e o ícone do
   app bar: o `maven-resources-plugin` copia para `static/app/icon.png` e o `.isp-logo-icon` do kit

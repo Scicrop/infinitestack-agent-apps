@@ -106,7 +106,7 @@ Da esquerda para a direita, sempre nesta ordem. Um item que o app não tem **som
 | 7 | **Suporte** | sim | Abre o chamado do kit de suporte do IS (`ISSupport.open()`). Pode abrir um menu com chamado, documentação e vídeos (§6). |
 | 8 | Avisos | não | Eventos do próprio app (falhas, dados novos). Bolinha quando há novidade. |
 | 9 | **Configurações** | se o app tem | Só desenhado para `ADMIN`/`SCICROP` (decidido no servidor; README, "App bar"). |
-| 10 | Idioma | se o app tem mais de um | Menu com os idiomas do app. |
+| 10 | **Idioma** | sim | Menu com português (Brasil), inglês e espanhol (`isp-i18n.js` do kit; README, "Idiomas"). |
 | 11 | Tema | se o app tem modo claro | Lua no escuro, sol no claro. |
 
 - Itens 1–4 ficam à esquerda/centro; status e ações (6–11), à direita, separados por divisórias de 1px (`.isp-divider`).
@@ -247,7 +247,7 @@ Fundo `#0d141d`, texto `#dce3f0`, chave em `#98a1b0`. Só isso.
 
 Checklist de design (complementa o checklist técnico do README):
 
-- [ ] Pasta `isp-shell/` do [kit](app-shell/) copiada para `src/main/resources/static/` e `isp-shell.css` + `isp-shell.js` incluídos em todo `isp-index.html` (README, "App bar e shell").
+- [ ] Pasta `isp-shell/` do [kit](app-shell/) copiada para `src/main/resources/static/` e `isp-shell.css`, `isp-shell.js` e `isp-i18n.js` incluídos em todo `isp-index.html` (README, "App bar e shell").
 - [ ] `icon.png` na raiz do repo: PNG 512x512, fundo transparente, desenho em uma cor só. É o ícone da loja e do app bar (README, "Ícone do app").
 - [ ] `--app`, `--app-ink` e `--app-soft` definidos com a cor do app (contraste 4.5:1 entre `--app` e `--app-ink`).
 - [ ] **App bar** com, no mínimo, Voltar ao IS, ícone + nome + versão do app e Suporte; Configurações só para admin; os opcionais na ordem de §4.1.
@@ -263,6 +263,6 @@ Checklist de design (complementa o checklist técnico do README):
 - [ ] Tabelas de dados **ordenam** (toda coluna, asc → desc → original) e **paginam** (25 por padrão; 10/25/50/100) como em [Tabelas: ordenação e paginação](#tabelas-ordenação-e-paginação).
 - [ ] `isp-status.html` mínima no padrão da §8.
 - [ ] Todos os templates com prefixo `isp-`.
-- [ ] Texto da UI em **pt-BR** (`<html lang="pt-BR">`) ou traduzido com i18n.
+- [ ] Texto da UI em **pt-BR, inglês e espanhol** com o `isp-i18n.js` do kit: nenhuma frase fixa no HTML sem `data-i18n` nem no JS sem `I18N.t` (README, "Idiomas").
 
 > Atalho recomendado: comece de [`app-shell/exemplo.html`](app-shell/exemplo.html) — troque nome, ícone e cor, apague as telas de exemplo e ponha as suas dentro de `.isp-screen`. Para formulário → resultado, o `recomendador-manejo` deste repositório mostra o fluxo (ainda no visual anterior ao kit).

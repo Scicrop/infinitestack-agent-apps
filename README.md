@@ -1192,7 +1192,7 @@ as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 
 ### Como incluir
 
-1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `is-logo.svg` e `fonts/`) para
+1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `isp-i18n.js`, `is-logo.svg` e `fonts/`) para
    `src/main/resources/static/isp-shell/`. As fontes são referenciadas pelo CSS com caminho
    relativo; nada sai do pacote.
 2. No `<head>` de `isp-index.html`, o kit de suporte do IS com o botão flutuante desligado e o
@@ -1287,7 +1287,7 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 | 7 | Suporte | sim | `.isp-ib[data-isp-support][data-support-exclude]` (ou `data-isp-pop` para um menu) |
 | 8 | Avisos | não | `.isp-ib[data-isp-pop]` + `.isp-badge-dot` |
 | 9 | Configurações | se o app tem | `.isp-ib` com `th:if="${isAdmin}"` |
-| 10 | Idioma | se o app tem mais de um | `.isp-ib[data-isp-pop]` + menu de `menuitemradio` |
+| 10 | Idioma | sim (pt, en, es) | `.isp-ib[data-isp-pop]` + menu de `menuitemradio` com `data-i18n-locale` (ver **Idiomas**) |
 | 11 | Tema | se o app tem modo claro | `.isp-ib.isp-theme[data-isp-theme="<plugin_id>-tema"]` |
 
 - **Ícone com dica.** Todo botão só de ícone é SVG inline com `title` (a dica) e `aria-label` com o
@@ -1295,6 +1295,55 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 - **Nada do app no app bar.** A ação de uma tela vai na barra da página (`.isp-pagebar`) ou no corpo.
 - **Voltar ao IS** navega na mesma aba para o *Agent Fleet* da instância (mesma origem do app,
   que é servido em `/api/plugins/<id>/`).
+
+### Idiomas (pt-BR, inglês e espanhol)
+
+Todo app tem a interface em **português (Brasil), inglês e espanhol**, com o motor do kit,
+[`app-shell/isp-i18n.js`](app-shell/isp-i18n.js). Os textos do app ficam num arquivo próprio,
+`src/main/resources/static/app/messages.js`, com as três línguas e as mesmas chaves:
+
+```js
+I18N.register({
+    pt: { 'campaigns.title': 'Campanhas', 'campaigns.sent': '{count} enviadas' },
+    en: { 'campaigns.title': 'Campaigns', 'campaigns.sent': '{count} sent' },
+    es: { 'campaigns.title': 'Campañas',  'campaigns.sent': '{count} enviadas' }
+});
+```
+
+No `<head>`, sem `defer` (o script da página usa o `I18N` logo que roda):
+
+```html
+<script th:src="@{${pluginAssetsPath} + '/isp-shell/isp-i18n.js'}"></script>
+<script th:src="@{${pluginAssetsPath} + '/app/messages.js'}"></script>
+```
+
+- **Texto fixo** do HTML leva a chave: `data-i18n` (texto), `data-i18n-placeholder`,
+  `data-i18n-title` (dica e `aria-label` de botão de ícone), `data-i18n-aria`. O texto em português
+  continua no HTML como reserva.
+- **Texto montado no JS** sai de `I18N.t('chave', { nome: valor })`; nunca uma frase fixa no JS.
+- **Datas, números e ordenação** usam `I18N.tag` (`pt-BR`, `en-US`, `es-ES`) no `Intl` e em
+  `toLocaleString`, não um `'pt-BR'` fixo.
+- O script da página chama `I18N.apply()` uma vez e escuta `app-locale` para redesenhar o que o
+  JS desenhou (listas, tabelas, mensagens).
+- **Qual idioma:** a escolha feita em qualquer app (`localStorage['isp.locale']`, comum a todos), senão
+  o idioma do IS (`localStorage['is.locale']`, mesma origem), senão inglês, como o IS. Escolher
+  pt ou en no app grava também o `is.locale`; espanhol não existe no front do IS e não é gravado lá.
+- **Menu de idioma** (item 10 do app bar):
+
+```html
+<button type="button" class="isp-ib" data-isp-pop="pop-lang" data-i18n-title="shell.language" title="Idioma" aria-label="Idioma">...</button>
+<div class="isp-pop" id="pop-lang" role="menu" hidden>
+    <button type="button" class="isp-menu-item" role="menuitemradio" data-i18n-locale="pt"></button>
+    <button type="button" class="isp-menu-item" role="menuitemradio" data-i18n-locale="en"></button>
+    <button type="button" class="isp-menu-item" role="menuitemradio" data-i18n-locale="es"></button>
+</div>
+```
+
+  O kit põe o nome de cada idioma nele mesmo (Português (Brasil), English, Español) e marca o atual.
+- O botão de tema troca a dica conforme o idioma: atualize `data-label-light` e `data-label-dark`
+  no `app-locale`.
+- O que vem do servidor e aparece na tela (mensagens de erro da API) continua no idioma do
+  servidor; prefira devolver um código e traduzir no navegador.
 
 ### API do `isp-shell.js`
 
@@ -1478,6 +1527,7 @@ Teste as telas nos dois modos antes de empacotar, inclusive gráficos, mapas, mo
 - [ ] UI segue a identidade visual do IS — ver checklist de design em **[design.md](design.md)**
 - [ ] Se o app oferece modo claro: cores só em variáveis, escolha aplicada no `<head>`, botão de tema no app bar e telas testadas nos dois modos (ver **Modo claro e escuro**)
 - [ ] `icon.png` na raiz do repo (PNG 512x512, fundo transparente, desenho em uma cor) e copiado para `static/app/` no build (ver **Ícone do app**)
+- [ ] Interface em pt-BR, inglês e espanhol com o `isp-i18n.js` do kit e `static/app/messages.js` (ver **Idiomas**)
 - [ ] Shell do [`app-shell/`](app-shell/) em `static/isp-shell/`: app bar com Voltar ao IS, ícone + nome + versão e Suporte; Configurações só para admin; opcionais na ordem de design.md §4.1; ícones com dica (`title` + `aria-label`) (ver **App bar e shell**)
 - [ ] Botão de Configurações só desenhado para `ADMIN`/`SCICROP` (`th:if`), e as rotas de configuração respondem `403` para os outros papéis
 - [ ] Chamadas a `/api/extensions/internal/**` só no backend, com `IS_HOST_BASE_URL` e o token lido do ambiente
