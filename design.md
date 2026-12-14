@@ -174,6 +174,21 @@ segue é só o **comportamento**.
 - Se a lista encolher (filtro, exclusão) e a página atual deixar de existir, vá para a última página.
 - Em tela estreita os números de página viram "Página X de Y".
 
+**No navegador, use o `isp-table.js` do kit**, que já faz tudo o que está acima:
+
+```js
+const table = ISPTable.mount(document.getElementById('lista'), {
+    columns: [
+        { key: 'name', label: () => I18N.t('col.name') },
+        { key: 'total', label: () => I18N.t('col.total'), type: 'number' },
+        { key: 'createdAt', label: () => I18N.t('col.created'), type: 'date', render: (row, td) => { td.textContent = fmt(row.createdAt); } },
+        { key: 'actions', label: '', sortable: false, render: (row, td) => td.appendChild(botoes(row)) }
+    ],
+    empty: () => I18N.t('list.empty')
+});
+table.setRows(lista);                         // ao carregar; refresh() no app-locale
+```
+
 **Onde ordenar e paginar**
 
 - **No navegador**, quando o endpoint devolve a lista inteira e ela é pequena (até alguns milhares

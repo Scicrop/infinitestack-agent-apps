@@ -1192,7 +1192,7 @@ as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 
 ### Como incluir
 
-1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `isp-i18n.js`, `is-logo.svg` e `fonts/`) para
+1. Copie a pasta [`app-shell/`](app-shell/) (só `isp-shell.css`, `isp-shell.js`, `isp-i18n.js`, `isp-table.js`, `is-logo.svg` e `fonts/`) para
    `src/main/resources/static/isp-shell/`. As fontes são referenciadas pelo CSS com caminho
    relativo; nada sai do pacote.
 2. No `<head>` de `isp-index.html`, o kit de suporte do IS com o botão flutuante desligado e o
