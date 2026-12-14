@@ -1216,6 +1216,62 @@ as regras de cada item e os componentes, em [design.md](design.md) §4 e §5.
 | `isAdmin` | `X-IS-Role` é `ADMIN` ou `SCICROP` (ver abaixo) | desenhar o botão de Configurações |
 | `appVersion` | versão do `pom.xml` filtrada no `application.properties` (`app.version=@project.version@`) | `Agent App · v<versão>` |
 
+### Ícone do app (`icon.png` na raiz do repo)
+
+Todo app tem **um** ícone, num arquivo só: `icon.png` na **raiz do repositório**, ao lado do
+`pom.xml`. É a fonte de verdade da identidade visual do app e serve a dois lugares:
+
+| Onde | Como chega lá |
+|---|---|
+| Card do app na loja e no Agent Fleet | enviado no admin da loja do hub (imagem do produto). Não vai no manifesto nem no `.ispz` |
+| App bar (`.isp-logo`, item 2) | o build copia para o classpath (`static/app/icon.png`) e o kit o desenha como máscara na cor do app |
+
+Formato:
+
+- **PNG 512x512**, quadrado, com **fundo transparente**.
+- Desenho em **uma cor só** (preto), centrado, com uns 10% de margem; sem texto, sem moldura e sem
+  fundo colorido. A cor vem de quem desenha: no app bar o desenho toma o `--app-ink` sobre o
+  `--app`, então funciona nos dois temas e com qualquer cor de app.
+- Fundo branco opaco não serve no app bar: a máscara usa a transparência do PNG, e um fundo opaco
+  vira um quadrado cheio.
+
+**No build**, uma execução do `maven-resources-plugin` copia o arquivo para o classpath. Não declare
+`<resources>` no `<build>`: isso substitui a configuração do `spring-boot-starter-parent` e desliga o
+filtro do `application.properties` (`app.version=@project.version@`).
+
+```xml
+<plugin>
+    <artifactId>maven-resources-plugin</artifactId>
+    <executions>
+        <execution>
+            <id>app-icon</id>
+            <phase>process-resources</phase>
+            <goals><goal>copy-resources</goal></goals>
+            <configuration>
+                <outputDirectory>${project.build.outputDirectory}/static/app</outputDirectory>
+                <resources>
+                    <resource>
+                        <directory>${project.basedir}</directory>
+                        <includes><include>icon.png</include></includes>
+                    </resource>
+                </resources>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
+```
+
+**No app bar**, no lugar do SVG do exemplo:
+
+```html
+<span class="isp-logo" aria-hidden="true">
+    <span class="isp-logo-icon" th:style="'--app-icon: url(' + ${pluginAssetsPath} + '/app/icon.png)'"></span>
+</span>
+```
+
+O app continua podendo usar um SVG inline no `.isp-logo` (como em `app-shell/exemplo.html`), mas
+o `icon.png` na raiz existe do mesmo jeito: é ele que vai para a loja.
+
 ### Itens do app bar
 
 Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md](design.md) §4.1):
@@ -1223,7 +1279,7 @@ Ordem fixa; os opcionais somem sem deixar buraco (tabela completa em [design.md]
 | # | Item | Obrigatório | Marcação |
 |---|---|---|---|
 | 1 | Voltar ao IS | sim | `<a class="isp-back" href="#" data-isp-back>` com seta, `<img th:src="@{${pluginAssetsPath} + '/isp-shell/is-logo.svg'}" alt="">` e "InfiniteStack" — o JS aponta para `<origem>/agents/fleet` |
-| 2 | Ícone, nome e versão | sim | `.isp-brand` com `.isp-logo`, `h1.isp-app-name`, `.isp-app-ver` |
+| 2 | Ícone, nome e versão | sim | `.isp-brand` com `.isp-logo` (o `icon.png` da raiz, ver acima), `h1.isp-app-name`, `.isp-app-ver` |
 | 3 | Contexto de dados | não | `.isp-context` |
 | 4 | Busca do app | não | `button.isp-search[data-isp-search]` (`Ctrl K`) |
 | 5 | Status | não | `.isp-status[data-isp-status]` + `ISPShell.setStatus(tom, texto, detalhe)` |
@@ -1421,6 +1477,7 @@ Teste as telas nos dois modos antes de empacotar, inclusive gráficos, mapas, mo
 - [ ] Assets JS/CSS em `classpath:/static/` (sem CDN externo se `local_assets_only: true`)
 - [ ] UI segue a identidade visual do IS — ver checklist de design em **[design.md](design.md)**
 - [ ] Se o app oferece modo claro: cores só em variáveis, escolha aplicada no `<head>`, botão de tema no app bar e telas testadas nos dois modos (ver **Modo claro e escuro**)
+- [ ] `icon.png` na raiz do repo (PNG 512x512, fundo transparente, desenho em uma cor) e copiado para `static/app/` no build (ver **Ícone do app**)
 - [ ] Shell do [`app-shell/`](app-shell/) em `static/isp-shell/`: app bar com Voltar ao IS, ícone + nome + versão e Suporte; Configurações só para admin; opcionais na ordem de design.md §4.1; ícones com dica (`title` + `aria-label`) (ver **App bar e shell**)
 - [ ] Botão de Configurações só desenhado para `ADMIN`/`SCICROP` (`th:if`), e as rotas de configuração respondem `403` para os outros papéis
 - [ ] Chamadas a `/api/extensions/internal/**` só no backend, com `IS_HOST_BASE_URL` e o token lido do ambiente

@@ -133,6 +133,11 @@ Todos os apps seguem o mesmo esqueleto (pacote `com.infinitestack.<app>`):
   `ADMIN`/`SCICROP`, decidido no servidor com `th:if` e `403` nas rotas), idioma e tema; sem usuário/avatar. Um
   item ausente some sem deixar buraco; nenhuma ação do app no app bar. Regras: design.md §4,
   README "App bar e shell". Ao mexer no header de um app antigo, leve-o para o shell.
+- **Ícone do app:** `icon.png` na raiz do repo (PNG 512x512, fundo transparente, desenho em uma
+  cor só). É a imagem do card na loja (enviada no admin do hub, não vai no manifesto) e o ícone do
+  app bar: o `maven-resources-plugin` copia para `static/app/icon.png` e o `.isp-logo-icon` do kit
+  o desenha na cor do app. Não declare `<resources>` no pom (desliga o filtro do `app.version`).
+  Receita: README, "Ícone do app".
 - **UI:** siga [design.md](design.md): tokens `--is-*` do front do IS (tema escuro por padrão; modo
   claro opcional, README "Modo claro e escuro": cores só em variáveis, escolha no `localStorage`
   aplicada no `<head>`, gráficos lendo as variáveis; valide os dois modos), uma cor por app

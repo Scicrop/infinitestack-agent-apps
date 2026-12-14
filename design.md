@@ -98,7 +98,7 @@ Da esquerda para a direita, sempre nesta ordem. Um item que o app não tem **som
 | # | Item | Obrigatório? | Regra |
 |---|---|---|---|
 | 1 | **Voltar ao IS** | sim | Seta + **logo do InfiniteStack** (`isp-shell/is-logo.svg`) + "InfiniteStack". Link para o *Agent Fleet* do IS (`<origem>/agents/fleet`, montado pelo `isp-shell.js` com `data-isp-back`). Sempre o primeiro item. |
-| 2 | **Identidade do app** | sim | Ícone 32px (SVG na cor `--app`, ou a imagem do app), nome (`<h1>`) e `Agent App · v<versão>`. A versão é a do manifesto. |
+| 2 | **Identidade do app** | sim | Ícone 32px: o `icon.png` da raiz do repo desenhado na cor do app (README, "Ícone do app"), ou um SVG na cor `--app`; nome (`<h1>`) e `Agent App · v<versão>`. A versão é a do manifesto. |
 | 3 | Contexto de dados | não | De onde o app lê: tabela, projeto, conjunto. Texto curto. |
 | 4 | Busca do app | não | Procura nos objetos do próprio app, não no IS. `Ctrl K` / `⌘K` abre (`data-isp-search`). |
 | 5 | Status | não | Bolinha (`ok` / `warn` / `err` / `busy`) + frase curta + detalhe (`há 2 h`). Clicar leva à tela que explica o status. |
@@ -248,6 +248,7 @@ Fundo `#0d141d`, texto `#dce3f0`, chave em `#98a1b0`. Só isso.
 Checklist de design (complementa o checklist técnico do README):
 
 - [ ] Pasta `isp-shell/` do [kit](app-shell/) copiada para `src/main/resources/static/` e `isp-shell.css` + `isp-shell.js` incluídos em todo `isp-index.html` (README, "App bar e shell").
+- [ ] `icon.png` na raiz do repo: PNG 512x512, fundo transparente, desenho em uma cor só. É o ícone da loja e do app bar (README, "Ícone do app").
 - [ ] `--app`, `--app-ink` e `--app-soft` definidos com a cor do app (contraste 4.5:1 entre `--app` e `--app-ink`).
 - [ ] **App bar** com, no mínimo, Voltar ao IS, ícone + nome + versão do app e Suporte; Configurações só para admin; os opcionais na ordem de §4.1.
 - [ ] **Rail** com as telas do app (se tiver mais de uma) e **barra da página** em cada tela, com a ação principal na cor do app.
