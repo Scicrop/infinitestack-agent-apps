@@ -621,6 +621,52 @@ public class PluginDataSourceConfig {
 }
 ```
 
+#### Pool de conexões (Hikari): configure no código
+
+Com pool (`HikariDataSource`), monte e ajuste o pool **no código**, com `@Value` e setters. Não
+ponha `@ConfigurationProperties("spring.datasource.hikari")` no `@Bean` que devolve o pool:
+
+```java
+// Errado: falha na instalação dentro do IS
+@Bean
+@Primary
+@ConfigurationProperties("spring.datasource.hikari")
+public HikariDataSource dataSource(...) {
+    return DataSourceBuilder.create().type(HikariDataSource.class)...build();
+}
+```
+
+Dentro do IS o pool pode já ter sido iniciado quando o Spring faz o binding, e o Hikari recusa
+qualquer mudança depois disso. O app não sobe e a instalação falha com:
+
+```
+Failed to bind properties under 'spring.datasource.hikari' to com.zaxxer.hikari.HikariDataSource:
+    Reason: java.lang.IllegalStateException: The configuration of the pool is sealed once started.
+```
+
+Rodando local o erro costuma não aparecer, então ele só é visto no `plugininstall`. O jeito
+que funciona nos dois runtimes (JVM e nativo, sem reflexão):
+
+```java
+@Bean
+@Primary
+public HikariDataSource dataSource(DestinationDbProperties db,
+        @Value("${spring.datasource.hikari.initialization-fail-timeout:-1}") long initializationFailTimeout,
+        @Value("${spring.datasource.hikari.connection-timeout:5000}") long connectionTimeout) {
+    HikariDataSource pool = new HikariDataSource();   // sem argumento: o pool só abre na 1ª conexão
+    pool.setJdbcUrl(db.url());
+    pool.setUsername(db.username());
+    pool.setPassword(db.password());
+    pool.setDriverClassName(db.isOracle() ? "oracle.jdbc.OracleDriver" : "org.postgresql.Driver");
+    pool.setInitializationFailTimeout(initializationFailTimeout);   // banco fora do ar não segura o boot
+    pool.setConnectionTimeout(connectionTimeout);
+    return pool;
+}
+```
+
+- `initialization-fail-timeout=-1` mantém o boot independente do banco: o IS espera o
+  `/api/runtime-health`, e um banco fora do ar não pode abortar a instalação.
+
 ### `PluginWebConfig.java`
 
 Mapeia os assets estáticos no caminho correto do plugin.
@@ -1439,6 +1485,7 @@ Teste as telas nos dois modos antes de empacotar, inclusive gráficos, mapas, mo
 - [ ] Nenhuma rota própria sob `{base_path}/_is/` (reservado ao IS)
 - [ ] `checksums.sha256` lista todos os templates e arquivos críticos
 - [ ] `allows_own_user_store: false` e `allows_own_datasource: false` no manifest
+- [ ] Pool do banco configurado no código, sem `@ConfigurationProperties("spring.datasource.hikari")` no bean do pool
 - [ ] `requires_host_authentication: true` e `requires_host_authorization: true`
 - [ ] Assets JS/CSS em `classpath:/static/` (sem CDN externo se `local_assets_only: true`)
 - [ ] UI segue a identidade visual do IS — ver checklist de design em **[design.md](design.md)**
