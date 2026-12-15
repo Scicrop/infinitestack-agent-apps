@@ -453,8 +453,8 @@ carregador pequeno. Um helper por linguagem, copiado entre apps como já se faz 
 ## 9. Edição pela tela de Configurações
 
 A tela é **do próprio app**: cada app desenha o formulário dos seus parâmetros, na mesma tela do
-`isp-index.html` (modal ou painel, ver [design.md](design.md) §1), aberta pelo botão de
-Configurações da barra do header (README, "Barra de ações do header"). O contrato abaixo é o mesmo
+`isp-index.html` (tela, modal ou painel, ver [design.md](design.md) §1), aberta pelo botão de
+Configurações do app bar (README, "App bar e shell"). O contrato abaixo é o mesmo
 em todo app: quem pode, como lê, como grava e como duas pessoas não se sobrescrevem.
 
 ### 9.1 Quem pode
